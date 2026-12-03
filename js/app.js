@@ -1,0 +1,1113 @@
+import { VIDEO_CATS, VIDEOS, LEARN_TOPICS, DHIKR, STICKERS } from './data.js';
+import { load, save, today, parseYouTubeId, allowedSeconds, inBedtime, newProfile, touchStreak, AVATARS } from './store.js';
+import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz } from './voice.js';
+import { openPlayer, closePlayer, isPlayerOpen } from './player.js';
+import { createDictation } from './dictation.js';
+import { DICT_LEVELS } from './dictation-data.js';
+import { setScene } from './scenes.js';
+import { refresh as refreshSaved, savedList, saveBlob, saveFromUrl, removeSaved, storageInfo, askPersist, cacheEverything, fmtSize } from './media.js';
+
+const S = load();
+const $app = document.getElementById('app');
+let screen = S.profiles.length ? 'start' : 'onboard';
+let params = {};
+const STARS_PER_STICKER = 3;
+const GUEST = newProfile({ name: '', lang: 'both' });
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const persist = () => save(S);
+const P = () => S.profiles.find((p) => p.id === S.current) || GUEST;
+const kid = () => P().nameAr || P().name;
+const g = (fem, masc) => (P().gender === 'boy' ? masc : fem); // Arabic speaks to a girl or a boy differently
+
+// ---------- language helpers ----------
+const wantAr = () => P().lang !== 'en';
+const wantEn = () => P().lang !== 'ar';
+function speakPair(ar, en) {
+  const parts = [];
+  if (wantAr() && ar) parts.push([ar, 'ar']);
+  if (wantEn() && en) parts.push([en, 'en']);
+  if (!parts.length) parts.push(ar ? [ar, 'ar'] : [en, 'en']);
+  return say(parts);
+}
+function label(en, ar, cls = '') {
+  const l = P().lang;
+  if (l === 'ar') return `<span class="lbl ${cls}"><b lang="ar">${esc(ar)}</b></span>`;
+  if (l === 'en') return `<span class="lbl ${cls}"><b>${esc(en)}</b></span>`;
+  return `<span class="lbl ${cls}"><b lang="ar">${esc(ar)}</b><small>${esc(en)}</small></span>`;
+}
+function applyDir() {
+  document.documentElement.dir = P().lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = P().lang === 'en' ? 'en' : 'ar';
+}
+
+// ---------- mascot ----------
+function mascot(mood = 'happy', size = 120) {
+  const sleepy = mood === 'sleep';
+  const eyes = sleepy
+    ? `<path d="M38 58 q8 6 16 0" class="m-line"/><path d="M66 58 q8 6 16 0" class="m-line"/>`
+    : `<g class="m-eyes"><ellipse cx="46" cy="58" rx="6" ry="7.5" fill="#3b2a4a"/><ellipse cx="74" cy="58" rx="6" ry="7.5" fill="#3b2a4a"/>
+       <circle cx="48" cy="55" r="2.2" fill="#fff"/><circle cx="76" cy="55" r="2.2" fill="#fff"/></g>`;
+  const mouth = sleepy ? `<ellipse cx="60" cy="76" rx="4" ry="3" fill="#c0587a"/>`
+    : mood === 'wow' ? `<ellipse cx="60" cy="77" rx="7" ry="8" fill="#c0587a"/>`
+    : `<path d="M48 72 q12 13 24 0" fill="#c0587a"/>`;
+  return `<svg class="mascot ${sleepy ? 'is-sleep' : ''}" width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true">
+    <ellipse cx="40" cy="26" rx="10" ry="24" fill="#ffd1e0" transform="rotate(-12 40 26)"/><ellipse cx="40" cy="28" rx="5" ry="16" fill="#ff9ec0" transform="rotate(-12 40 28)"/>
+    <ellipse cx="80" cy="26" rx="10" ry="24" fill="#ffd1e0" transform="rotate(12 80 26)"/><ellipse cx="80" cy="28" rx="5" ry="16" fill="#ff9ec0" transform="rotate(12 80 28)"/>
+    <circle cx="60" cy="66" r="40" fill="#ffe3ec"/>
+    <circle cx="34" cy="72" r="7" fill="#ffb3c9" opacity=".8"/><circle cx="86" cy="72" r="7" fill="#ffb3c9" opacity=".8"/>
+    ${eyes}${mouth}
+    <path d="M60 30 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1z" fill="#ffc83d"/>
+  </svg>`;
+}
+
+// ---------- frame ----------
+function topbar(title = '', back = 'home') {
+  const left = screen === 'home'
+    ? `<button class="iconbtn lock" data-hold="parent" aria-label="Parents (hold)">⚙️</button>
+       <button class="iconbtn me" data-go="start" aria-label="Change child">${P().avatar}</button>`
+    : `<button class="iconbtn back" data-go="${back}" aria-label="Back">${P().lang === 'ar' ? '➡️' : '⬅️'}</button>`;
+  return `<header class="topbar">${left}
+    <div class="title">${title}</div>
+    <button class="stars" data-go="stickers" aria-label="Stars">⭐ <b>${P().stars}</b></button>
+  </header>`;
+}
+
+function render() {
+  applyDir();
+  setScene(screen);
+  const fn = SCREENS[screen] || SCREENS.home;
+  $app.innerHTML = fn();
+  $app.dataset.screen = screen;
+  window.scrollTo(0, 0);
+  AFTER[screen]?.();
+}
+function go(name, p = {}) {
+  stopGames();
+  screen = name; params = p;
+  render();
+}
+
+const dict = createDictation({
+  P, esc, label, topbar, persist, say, sfx, buzz, confetti, go, kid, g, touchStreak, render: () => render(),
+  addStars: (n) => { for (let k = 0; k < n; k++) addStar(true); },
+  playVideo(id) { // "watch the lesson" from a Listen & Write rule card
+    const v = allVideos().find((x) => x.id === id);
+    if (v) { stopVoice(); openPlayer([v], 0, playHooks()); }
+  },
+});
+
+// ---------- screens ----------
+const SCREENS = {
+  // first time (or "add a child"): ask the name
+  onboard() {
+    const f = params.form || (params.form = { name: '', nameAr: '', gender: 'girl', age: 'little', avatar: AVATARS[0], lang: 'both' });
+    const opt = (key, val, html) => `<button class="opt ${f[key] === val ? 'on' : ''}" data-ob="${key}" data-val="${val}">${html}</button>`;
+    return `<div class="onboard">
+      ${S.profiles.length ? `<button class="iconbtn back ob-back" data-go="start" aria-label="Back">⬅️</button>` : ''}
+      <div class="ob-hello"><div class="bounce">${mascot('happy', 110)}</div>
+        <div class="bubble big"><b lang="ar">ما اسمك؟</b><small>What's your name?</small></div></div>
+      <div class="obcard">
+        <input id="obName" class="bigin" placeholder="Name · الاسم" maxlength="20" value="${esc(f.name)}" autocomplete="off" enterkeyhint="done">
+        <input id="obNameAr" class="bigin small" placeholder="الاسم بالعربية (اختياري)" dir="rtl" maxlength="20" value="${esc(f.nameAr)}" autocomplete="off">
+        <p class="obq">${'<b lang="ar">أنا</b> · I am'}</p>
+        <div class="opts two">${opt('gender', 'girl', '👧<span><b lang="ar">بنت</b><small>Girl</small></span>')}${opt('gender', 'boy', '👦<span><b lang="ar">ولد</b><small>Boy</small></span>')}</div>
+        <p class="obq"><b lang="ar">عمري</b> · My age</p>
+        <div class="opts two">${opt('age', 'little', '🧸<span><b>2 – 5</b><small lang="ar">سنوات · years</small></span>')}${opt('age', 'big', '🎒<span><b>6 – 10</b><small lang="ar">سنوات · years</small></span>')}</div>
+        <p class="obq"><b lang="ar">اختر صورتك</b> · Pick your friend</p>
+        <div class="avatars">${AVATARS.map((a) => `<button class="av ${f.avatar === a ? 'on' : ''}" data-ob="avatar" data-val="${a}">${a}</button>`).join('')}</div>
+        <p class="obq"><b lang="ar">اللغة</b> · Language</p>
+        <div class="opts three">${opt('lang', 'ar', '<b lang="ar">العربية</b>')}${opt('lang', 'both', '<b lang="ar">الاثنين</b><small>Both</small>')}${opt('lang', 'en', '<b>English</b>')}</div>
+        <p class="oberr" id="obErr"></p>
+        <button class="bigbtn" data-action="ob-save">${'<b lang="ar">هيا بنا!</b> Let\'s go! 🚀'}</button>
+      </div>
+    </div>`;
+  },
+
+  // who is playing?
+  start() {
+    return `<div class="start">
+      <div class="bounce">${mascot('happy', 120)}</div>
+      <h1 class="kidname"><span lang="ar">من يلعب اليوم؟</span><span>Who is playing?</span></h1>
+      <section class="who">
+        ${S.profiles.map((p) => `<button class="whoc" data-pick="${p.id}">
+          <span class="wav">${p.avatar}</span><b ${/[؀-ۿ]/.test(p.nameAr || p.name) ? 'lang="ar"' : ''}>${esc(p.nameAr || p.name)}</b>
+          <small>⭐ ${p.stars}${p.streak.count > 1 ? ` · 🔥 ${p.streak.count}` : ''}</small></button>`).join('')}
+        <button class="whoc add" data-go="onboard"><span class="wav">➕</span><b lang="ar">طفل جديد</b><small>New child</small></button>
+      </section>
+      <p class="hint">بسم الله · Bismillah</p>
+    </div>`;
+  },
+
+  home() {
+    const big = P().age === 'big';
+    const tiles = [
+      ...(big ? [['dmap', '✍️', 'Listen & Write', 'استمع واكتب', 't-yellow wide']] : []),
+      ['videos', '🎬', 'Videos', 'فيديو', 't-red'],
+      ['learn', '🦁', 'Learn', 'تعلّم', 't-orange'],
+      ['islam', '🕌', 'Islam', 'إسلامي', 't-green'],
+      ['play', '🎈', 'Play', 'العب', 't-blue'],
+      ['stickers', '🦄', 'Stickers', 'ملصقاتي', 't-purple' + (big ? ' wide' : '')],
+    ];
+    return `${topbar()}
+      <section class="hello">
+        <div class="wiggle">${mascot('happy', 86)}</div>
+        <div class="bubble">${label(`Hi ${P().name}!`, `أهلاً ${kid()}!`)}${P().streak.count > 1 ? `<span class="streak">🔥 ${P().streak.count}</span>` : ''}</div>
+      </section>
+      <section class="tiles">
+        ${tiles.map(([id, e, en, ar, cls]) => `
+          <button class="tile ${cls}" data-go="${id}" data-say-ar="${ar}" data-say-en="${en}">
+            <span class="tile-emoji">${e}</span>${label(en, ar)}
+          </button>`).join('')}
+      </section>`;
+  },
+
+  videos() {
+    const saved = savedList();
+    const cat = params.cat || (!navigator.onLine && saved.length ? 'saved' : 'animals');
+    const list = videosFor(cat);
+    const cats = [...(saved.length ? [SAVED_CAT] : []), ...VIDEO_CATS.filter((c) => !c.islam && c.id !== 'islam' && (!c.big || P().age === 'big'))];
+    return `${topbar(label('Videos', 'فيديو'))}
+      <nav class="chips" role="tablist">
+        ${cats.map((c) => `
+          <button class="chip ${c.id === cat ? 'on' : ''}" style="--c:${c.color}" data-cat="${c.id}" data-say-ar="${c.ar}" data-say-en="${c.en}">
+            <span>${c.emoji}</span>${label(c.en, c.ar, 'tiny')}
+          </button>`).join('')}
+      </nav>
+      ${offlineNote()}
+      ${videoGrid(list, cat)}`;
+  },
+
+  learn() {
+    return `${topbar(label('Learn', 'تعلّم'))}
+      <section class="tiles small">
+        ${LEARN_TOPICS.filter(topicVisible).map((t) => `
+          <button class="tile" style="--c:${t.color}" data-topic="${t.id}" data-say-ar="${t.ar}" data-say-en="${t.en}">
+            <span class="tile-emoji ${/[A-Za-z؀-ۿ]/.test(t.emoji) ? 'letter' : ''}">${t.emoji}</span>${label(t.en, t.ar)}
+          </button>`).join('')}
+      </section>`;
+  },
+
+  card() {
+    const t = LEARN_TOPICS.find((x) => x.id === params.topic);
+    const i = params.i || 0;
+    const it = t.items[i];
+    return `${topbar(label(t.en, t.ar), 'learn')}
+      <section class="cardview" style="--c:${t.color}">
+        <button class="bigcard pop-in" data-action="say-card">${cardFace(it)}</button>
+      </section>
+      <div class="cardrow" style="--c:${t.color}">
+        <button class="arrow prev" data-step="-1" aria-label="Previous">◀</button>
+        <div class="cardname">${cardName(t, it)}</div>
+        <button class="arrow next" data-step="1" aria-label="Next">▶</button>
+      </div>
+      <div class="dots">${t.items.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>`;
+  },
+
+  islam() {
+    const list = videosFor('islam');
+    const quran = videosFor('quran');
+    return `${topbar(label('Islam', 'إسلامي'))}
+      <h2 class="sect">${label('Lovely words', 'كلمات جميلة')}</h2>
+      <section class="dhikr">
+        ${DHIKR.map((d, k) => `<button class="dcard" data-dhikr="${k}"><span class="de">${d.e}</span>
+          <b lang="ar">${esc(d.ar)}</b>${wantEn() ? `<small>${esc(d.tr)}</small>` : ''}</button>`).join('')}
+      </section>
+      ${offlineNote()}
+      ${quran.length ? `<h2 class="sect">📗 ${label('Quran', 'القرآن الكريم')}</h2>${videoGrid(quran, 'quran')}` : ''}
+      <h2 class="sect">${label('Videos', 'فيديو')}</h2>
+      ${videoGrid(list, 'islam')}`;
+  },
+
+  play() {
+    const gms = [
+      ['find', '🔎', 'Find it!', 'أين هو؟', 't-orange'],
+      ['bubbles', '🫧', 'Bubbles', 'فقاعات', 't-blue'],
+      ['pairs', '🃏', 'Pairs', 'الأزواج', 't-purple'],
+    ];
+    return `${topbar(label('Play', 'العب'))}
+      <section class="tiles">
+        ${gms.map(([id, e, en, ar, cls]) => `<button class="tile ${cls}" data-game="${id}" data-say-ar="${ar}" data-say-en="${en}">
+          <span class="tile-emoji">${e}</span>${label(en, ar)}</button>`).join('')}
+      </section>`;
+  },
+
+  find() {
+    return `${topbar(label('Find it!', 'أين هو؟'), 'play')}
+      <div class="ask" data-action="repeat-ask"><span class="ear">🔊</span><span id="askText"></span></div>
+      <section class="choices" id="choices"></section>`;
+  },
+
+  bubbles() {
+    return `${topbar(label('Bubbles', 'فقاعات'), 'play')}<section class="pond" id="pond"></section>`;
+  },
+
+  pairs() {
+    return `${topbar(label('Pairs', 'الأزواج'), 'play')}<section class="pairs" id="pairs"></section>`;
+  },
+
+  stickers() {
+    const st = P().stars;
+    const unlocked = Math.min(STICKERS.length, Math.floor(st / STARS_PER_STICKER));
+    const next = STARS_PER_STICKER - (st % STARS_PER_STICKER);
+    return `${topbar(label('My stickers', 'ملصقاتي'))}
+      <p class="sticker-hint">⭐ ${st} · ${unlocked < STICKERS.length ? `${'⭐'.repeat(next)} ➜ 🎁` : '🏆'}</p>
+      <section class="stickers">
+        ${STICKERS.map((s, k) => `<button class="sticker ${k < unlocked ? 'got' : ''}" data-sticker="${k}">${k < unlocked ? s : '❓'}</button>`).join('')}
+      </section>`;
+  },
+
+  rest() {
+    const bed = params.reason === 'bed';
+    return `<div class="rest">
+      <div class="moon">🌙</div>
+      ${mascot('sleep', 150)}
+      <h1>${label(bed ? `Good night, ${P().name}` : `Time to rest, ${P().name}`, bed ? `${g('تصبحين', 'تصبح')} على خير يا ${kid()}` : `وقت الراحة يا ${kid()}`)}</h1>
+      <p>${label('Great job today! See you later 💛', `${g('أحسنتِ', 'أحسنتَ')} اليوم! نلتقي لاحقاً 💛`)}</p>
+      <div class="rest-acts"><button class="pill" data-go="start">👫 ${label('Other child', 'طفل آخر', 'tiny')}</button></div>
+      <button class="iconbtn lock rest-lock" data-hold="parent" aria-label="Parents (hold)">⚙️</button>
+    </div>`;
+  },
+
+  ...dict.screens,
+
+  parent() {
+    const pk = S.profiles.find((p) => p.id === params.pk) || S.profiles.find((p) => p.id === S.current) || S.profiles[0];
+    params.pk = pk?.id;
+    const all = [...VIDEOS, ...S.custom];
+    const used = pk ? Math.floor(pk.usage.seconds / 60) : 0;
+    const allowed = pk ? allowedSeconds(S, pk) : Infinity;
+    const lvRows = (lang) => DICT_LEVELS[lang].map((lv) => {
+      const st = Math.max(pk.dict[lang].best[lv.id] || 0, pk.dict[lang].bestC?.[lv.id] || 0);
+      return `<span class="lvchip ${st ? 'done' : ''}" title="${esc(lv.en)}">${lv.icon} ${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span>`;
+    }).join('');
+    const mistakes = pk ? [...Object.entries(pk.dict.ar.mistakes), ...Object.entries(pk.dict.en.mistakes)].sort((a, b) => b[1] - a[1]) : [];
+    return `<div class="parent">
+      <header class="phead"><h1>👪 Parents · الوالدين</h1><button class="pbtn primary" data-action="parent-exit">Done · تم</button></header>
+
+      <div class="pcard"><h2>Children · الأطفال</h2>
+        <div class="kids">${S.profiles.map((p) => `<button class="kidc ${p.id === pk?.id ? 'on' : ''}" data-pk="${p.id}">
+          <span>${p.avatar}</span><b>${esc(p.name)}</b><small>${p.age === 'big' ? '6–10' : '2–5'} · ⭐${p.stars}</small></button>`).join('')}
+          <button class="kidc add" data-action="add-child"><span>➕</span><b>Add</b><small>إضافة</small></button></div>
+      </div>
+
+      ${pk ? `<div class="pcard"><h2>${pk.avatar} ${esc(pk.name)} – settings · الإعدادات</h2>
+        <div class="row2"><label>Name<input id="pName" value="${esc(pk.name)}" maxlength="20"></label>
+        <label>الاسم بالعربية<input id="pNameAr" value="${esc(pk.nameAr)}" maxlength="20" dir="rtl"></label></div>
+        <div class="seg" data-seg="gender">${[['girl', '👧 Girl · بنت'], ['boy', '👦 Boy · ولد']].map(([v, t]) => `<button class="${pk.gender === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
+        <div class="seg" data-seg="age">${[['little', '🧸 2–5 years'], ['big', '🎒 6–10 years (+ Listen & Write)']].map(([v, t]) => `<button class="${pk.age === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
+        <div class="seg" data-seg="avatar">${AVATARS.map((a) => `<button class="${pk.avatar === a ? 'on' : ''}" data-val="${a}">${a}</button>`).join('')}</div>
+        <h3>Language · اللغة</h3>
+        <div class="seg" data-seg="lang">${[['ar', 'العربية'], ['both', 'Both · الاثنين'], ['en', 'English']].map(([v, t]) => `<button class="${pk.lang === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
+        <div class="seg" data-seg="rate">${[[0.7, '🐢 Slow'], [0.85, '🙂 Normal'], [1, '🐇 Fast']].map(([v, t]) => `<button class="${pk.rate === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
+        <p class="muted">Arabic voice: ${hasVoice('ar') ? '✅ found' : '⚠️ not found on this device – add an Arabic voice in phone settings (Accessibility → Spoken content / Text-to-speech)'} · English voice: ${hasVoice('en') ? '✅' : '⚠️'}</p>
+        <button class="pbtn" data-action="test-voice">🔊 Test voice</button>
+      </div>
+
+      <div class="pcard"><h2>📈 Progress · التقدم</h2>
+        <div class="stats">
+          <span><b>${pk.stars}</b>⭐ stars</span><span><b>${pk.streak.count}</b>🔥 days in a row</span>
+          <span><b>${used}</b>⏱ min today</span><span><b>${pk.dict.words}</b>✍️ words written</span>
+        </div>
+        <label class="row"><input type="checkbox" id="pOpenAll" ${pk.dict.openAll ? 'checked' : ''}> 🔓 Open all Listen &amp; Write levels (skip the 2-star rule)</label>
+        <p class="muted">Listen &amp; Write – Arabic</p><div class="lvrow">${lvRows('ar')}</div>
+        <p class="muted">Listen &amp; Write – English</p><div class="lvrow">${lvRows('en')}</div>
+        ${mistakes.length ? `<p class="muted">Words to practise (mistakes)</p><div class="lvrow">${mistakes.slice(0, 16).map(([w, n]) => `<span class="mist">${esc(w)} <small>×${n}</small></span>`).join('')}</div>` : ''}
+        <details><summary>Recently watched (${pk.log.length})</summary>
+          ${pk.log.length ? `<ol class="log">${pk.log.slice(0, 15).map((l) => `<li><span>${esc(l.t)}</span><small>${new Date(l.at).toLocaleString()}</small></li>`).join('')}</ol>` : '<p class="muted">Nothing yet.</p>'}
+        </details>
+        <div class="row2"><button class="pbtn" data-action="bonus">+10 min today</button><button class="pbtn danger" data-action="reset-child">Reset progress</button></div>
+        <button class="pbtn danger" data-action="delete-child">🗑 Delete ${esc(pk.name)}</button>
+      </div>` : ''}
+
+      <div class="pcard"><h2>Screen time · وقت الشاشة <small>(each child)</small></h2>
+        ${pk ? `<p><b>${used} min</b> used today by ${esc(pk.name)}${allowed !== Infinity ? ` of ${Math.round(allowed / 60)} min` : ''}.</p>` : ''}
+        <div class="seg" data-seg="limit">
+          ${[0, 10, 15, 20, 30, 45, 60, 90].map((v) => `<button class="${S.limitMin === v ? 'on' : ''}" data-val="${v}">${v ? v + "'" : 'No limit'}</button>`).join('')}
+        </div>
+        <label class="row"><input type="checkbox" id="pBed" ${S.bedtimeOn ? 'checked' : ''}> Bedtime lock · وقت النوم</label>
+        <div class="row2"><label>From<input type="time" id="pBedFrom" value="${S.bedFrom}"></label><label>To<input type="time" id="pBedTo" value="${S.bedTo}"></label></div>
+      </div>
+
+      <div class="pcard"><h2>🔒 Parent lock · قفل الوالدين</h2>
+        <p class="muted">${S.pin ? 'A PIN is set.' : 'Now: a multiplication question. Older children can solve it — set a 4-digit PIN instead.'}</p>
+        <div class="row2"><input id="pPin" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
+        <button class="pbtn primary" data-action="set-pin">Save PIN</button></div>
+        ${S.pin ? '<button class="pbtn" data-action="clear-pin">Remove PIN</button>' : ''}
+      </div>
+
+      <div class="pcard"><h2>Music · الموسيقى</h2>
+        <label class="row"><input type="checkbox" id="pMusic" ${S.musicFree ? 'checked' : ''}> Music-free mode – only voice-only videos (Quran, nasheeds without instruments) · بدون موسيقى</label>
+      </div>
+
+      <div class="pcard" id="dlCard"><h2>📥 Downloads · التنزيلات <small>(play with no internet)</small></h2>
+        <p class="muted">Saved videos and songs stay on this device and play in the plane, the car or anywhere with no internet.
+          They appear in <b>Videos → 📥 Saved</b> and in their own category.<br>
+          YouTube videos cannot be saved – YouTube does not allow it. Save your own files instead: videos or audio on your phone
+          (family videos, recorded Quran, files you bought or that the creator lets you download) or a direct link to an .mp4 / .mp3 file.</p>
+        <label class="filepick">📂 Choose videos / audio<input type="file" id="dlFile" accept="video/*,audio/*" multiple></label>
+        <div class="row2">
+          <select id="dlCat">${VIDEO_CATS.map((c) => `<option value="${c.id}">${c.emoji} ${c.en}</option>`).join('')}</select>
+          <select id="dlLang"><option value="ar">العربية</option><option value="en">English</option></select>
+        </div>
+        <input id="dlTitle" placeholder="Title (optional – else the file name)">
+        <label class="row"><input type="checkbox" id="dlNoMusic"> Voice only (no music)</label>
+        <button class="pbtn primary" data-action="dl-files">📥 Save to this device</button>
+        <div class="row2"><input id="dlUrl" placeholder="https://…/video.mp4"><button class="pbtn" data-action="dl-url">⬇️ From link</button></div>
+        <p class="muted" id="dlMsg"></p>
+        ${savedList().length ? `<details open><summary>Saved on this device (${savedList().length})</summary>
+          ${savedList().map((v) => `<div class="vrow">
+            ${v.thumb ? `<img src="${v.thumb}" alt="">` : '<span class="vrow-ic">🎵</span>'}
+            <span ${v.l === 'ar' ? 'dir="rtl"' : ''}>${esc(v.t)} <small>${fmtSize(v.size)} · ${(VIDEO_CATS.find((c) => c.id === v.c) || {}).emoji || ''} ${v.l.toUpperCase()}</small></span>
+            <button class="pbtn tiny" data-dldel="${v.id}" aria-label="Delete">🗑</button>
+          </div>`).join('')}</details>` : ''}
+        <p class="muted" id="dlStore">…</p>
+        <h3>📦 Offline app</h3>
+        <p class="muted">Stores the app, the fonts and every video picture, so Learn, Islam words, games and Listen &amp; Write all work with no internet.</p>
+        <button class="pbtn" data-action="offline-pack">📦 Make the app work offline</button>
+        <p class="muted" id="packMsg"></p>
+      </div>
+
+      <div class="pcard"><h2>💾 Backup · نسخة احتياطية</h2>
+        <p class="muted">Save every child's progress (stars, levels, settings) to a file – keep it, or move it to a new phone.</p>
+        <div class="row2"><button class="pbtn" data-action="backup">💾 Save backup file</button>
+        <label class="filepick small">📂 Restore<input type="file" id="restoreFile" accept=".json,application/json"></label></div>
+      </div>
+
+      <div class="pcard"><h2>Add a video · أضف فيديو</h2>
+        <p class="muted">Paste a YouTube link you have watched yourself. Only videos you approve appear – no YouTube suggestions.</p>
+        <input id="pUrl" placeholder="https://youtu.be/…">
+        <div class="row2">
+          <select id="pCat">${VIDEO_CATS.map((c) => `<option value="${c.id}">${c.emoji} ${c.en}</option>`).join('')}</select>
+          <select id="pLang"><option value="ar">العربية</option><option value="en">English</option></select>
+        </div>
+        <input id="pTitle" placeholder="Title (optional)">
+        <label class="row"><input type="checkbox" id="pNoMusic"> Voice only (no music)</label>
+        <button class="pbtn primary" data-action="add-video">➕ Add</button>
+        <p class="muted" id="pAddMsg"></p>
+      </div>
+
+      <div class="pcard"><h2>Videos · الفيديوهات <small>(${all.length - S.hidden.length} shown)</small></h2>
+        ${VIDEO_CATS.map((c) => {
+          const vs = all.filter((v) => v.c === c.id);
+          if (!vs.length) return '';
+          return `<details><summary>${c.emoji} ${c.en} · ${c.ar} (${vs.length})</summary>
+            ${vs.map((v) => `<div class="vrow">
+              <img src="https://i.ytimg.com/vi/${v.id}/default.jpg" alt="" loading="lazy">
+              <span ${v.l === 'ar' ? 'dir="rtl"' : ''}>${esc(v.t)} <small>${v.l.toUpperCase()}${v.m ? '' : ' · 🎤'}</small></span>
+              <label class="sw"><input type="checkbox" data-show="${v.id}" ${S.hidden.includes(v.id) ? '' : 'checked'}><i></i></label>
+              ${S.custom.some((x) => x.id === v.id) ? `<button class="pbtn tiny" data-del="${v.id}">🗑</button>` : ''}
+            </div>`).join('')}</details>`;
+        }).join('')}
+      </div>
+
+      <p class="muted center">No ads, no accounts, no tracking. Everything stays on this device.<br>
+      Videos play from YouTube inside a locked player: no comments, no suggestions, no links out.</p>
+    </div>`;
+  },
+};
+
+const AFTER = {
+  parent() { fillStorage(); },
+  card() { sayCard(); },
+  find() { findRound(); },
+  bubbles() { startBubbles(); },
+  pairs() { startPairs(); },
+  ...dict.after,
+};
+
+// ---------- onboarding ----------
+function obRead() {
+  const f = params.form;
+  const n = document.getElementById('obName'), a = document.getElementById('obNameAr');
+  if (n) f.name = n.value.trim();
+  if (a) f.nameAr = a.value.trim();
+}
+function obSave() {
+  obRead();
+  const f = params.form;
+  if (!f.name && !f.nameAr) {
+    const e = document.getElementById('obErr');
+    e.innerHTML = '<b lang="ar">اكتب الاسم من فضلك</b> · Please write the name';
+    const inp = document.getElementById('obName');
+    inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.focus();
+    sfx.oops();
+    return;
+  }
+  const p = newProfile({ ...f, name: f.name || f.nameAr, dict: { ...newProfile().dict, lang: f.lang === 'en' ? 'en' : 'ar' } });
+  S.profiles.push(p);
+  S.current = p.id;
+  persist();
+  enterAs(p.id);
+}
+function enterAs(id) {
+  S.current = id;
+  persist();
+  unlockAudio();
+  setRate(P().rate);
+  sfx.win();
+  if (restDue()) return goRest();
+  go('home');
+  speakPair(`السلام عليكم يا ${kid()}! هيا نلعب ونتعلم`, `Hello ${P().name}! Let's play and learn!`);
+}
+
+// ---------- videos ----------
+const SAVED_CAT = { id: 'saved', emoji: '📥', en: 'Saved', ar: 'محفوظ', color: '#20b486' };
+function allVideos() { return [...VIDEOS, ...S.custom]; }
+function videosFor(cat) {
+  if (cat === 'saved') return savedList(); // everything the parent saved on this device, always
+  const lang = P().lang;
+  const local = savedList().filter((v) => v.c === cat);
+  let list = [...local, ...allVideos().filter((v) => v.c === cat && !S.hidden.includes(v.id))];
+  if (!navigator.onLine) list = [...local]; // no internet: only what is saved on the device
+  if (lang === 'ar') list = list.filter((v) => v.l === 'ar');
+  if (lang === 'en') list = list.filter((v) => v.l === 'en');
+  if (S.musicFree) list = list.filter((v) => !v.m);
+  if (lang === 'both') { // mix Arabic and English so both show up near the top
+    const ar = list.filter((v) => v.l === 'ar'), en = list.filter((v) => v.l === 'en');
+    const out = [];
+    for (let k = 0; k < Math.max(ar.length, en.length); k++) { if (ar[k]) out.push(ar[k]); if (en[k]) out.push(en[k]); }
+    list = out;
+  }
+  return list;
+}
+function videoGrid(list, cat) {
+  if (!list.length) {
+    return `<div class="empty">${mascot('wow', 90)}<p>${label('No videos here yet', 'لا توجد فيديوهات هنا')}</p></div>`;
+  }
+  return `<section class="vgrid">
+    ${list.map((v, k) => `<button class="vcard ${v.local ? 'local' : ''}" data-play="${k}" data-cat="${cat}">
+      ${v.local ? (v.thumb ? `<img src="${v.thumb}" alt="">` : `<span class="vaudio">🎵<small ${v.l === 'ar' ? 'dir="rtl"' : ''}>${esc(v.t)}</small></span>`)
+        : `<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy">`}
+      <span class="vplay">▶</span>
+      <span class="vflag">${v.local ? '📥' : v.l === 'ar' ? 'ع' : 'EN'}</span>
+    </button>`).join('')}
+  </section>`;
+}
+function offlineNote() {
+  if (navigator.onLine) return '';
+  return `<div class="offline">📶 ${savedList().length
+    ? label('No internet – here are your saved videos', 'لا يوجد إنترنت – هذه فيديوهاتك المحفوظة')
+    : label('Videos need internet', 'الفيديوهات تحتاج إنترنت')}</div>`;
+}
+function playFrom(cat, index) {
+  const list = videosFor(cat);
+  if (!list.length) return;
+  stopVoice();
+  openPlayer(list, index, playHooks());
+}
+function playHooks() {
+  return {
+    onStart(v) {
+      const p = P();
+      p.log.unshift({ id: v.id, t: v.t, at: Date.now() });
+      p.log = p.log.slice(0, 50);
+      persist();
+    },
+    shouldStop: () => restDue() ? (restPending = true) : false,
+    onClose() { if (restPending) goRest(); },
+  };
+}
+
+// ---------- learn cards ----------
+function topicVisible(t) {
+  if (t.arOnly && P().lang === 'en') return false;
+  if (t.enOnly && P().lang === 'ar') return false;
+  return true;
+}
+function shapeSvg(shape, color = '#fff') {
+  const p = {
+    circle: `<circle cx="50" cy="50" r="40"/>`,
+    square: `<rect x="12" y="12" width="76" height="76" rx="6"/>`,
+    triangle: `<path d="M50 10 L92 88 H8 Z"/>`,
+    star: `<path d="M50 6 l12 28 30 3 -23 20 7 30 -26 -16 -26 16 7 -30 -23 -20 30 -3z"/>`,
+    heart: `<path d="M50 88 C10 60 4 34 22 20 c12 -9 24 -4 28 6 c4 -10 16 -15 28 -6 c18 14 12 40 -28 68z"/>`,
+    rect: `<rect x="6" y="26" width="88" height="48" rx="6"/>`,
+  }[shape];
+  return `<svg viewBox="0 0 100 100" class="shape" fill="${color}">${p}</svg>`;
+}
+function cardFace(it) {
+  if (it.color) return `<span class="swatch" style="background:${it.color}"></span>`;
+  if (it.num) return `<span class="num"><b>${it.num}</b><b lang="ar">${String(it.num).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])}</b>
+    <span class="count">${'⭐'.repeat(it.num)}</span></span>`;
+  if (it.shape) return shapeSvg(it.shape);
+  if (it.letter) return `<span class="letter-face"><b ${/[؀-ۿ]/.test(it.letter) ? 'lang="ar"' : ''}>${it.letter}</b><span>${it.e}</span></span>`;
+  return `<span class="emoji-face">${it.e}</span>`;
+}
+function cardName(t, it) {
+  if (t.arOnly) return `<b lang="ar">${esc(it.word)}</b>`;
+  if (t.enOnly) return `<b>${esc(it.word)}</b>`;
+  return label(it.en, it.ar);
+}
+function sayCard() {
+  const t = LEARN_TOPICS.find((x) => x.id === params.topic);
+  const it = t.items[params.i || 0];
+  if (t.arOnly) return say([[it.ar, 'ar']]);
+  if (t.enOnly) return say([[it.en, 'en']]);
+  const parts = [];
+  if (wantAr()) parts.push([it.ar, 'ar']);
+  if (wantEn()) parts.push([it.en, 'en']);
+  if (it.sEn && wantEn()) parts.push([it.sEn, 'en']);
+  else if (it.sAr) parts.push([it.sAr, 'ar']);
+  say(parts);
+}
+
+// ---------- rewards ----------
+function confetti(n = 36) {
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  const bits = ['⭐', '🎉', '💖', '🌸', '✨', '🎈'];
+  for (let k = 0; k < n; k++) {
+    const s = document.createElement('i');
+    s.textContent = bits[k % bits.length];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.animationDelay = Math.random() * 0.4 + 's';
+    s.style.fontSize = 18 + Math.random() * 26 + 'px';
+    box.appendChild(s);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 2600);
+}
+function addStar(quiet = false) {
+  const p = P();
+  const before = Math.floor(p.stars / STARS_PER_STICKER);
+  p.stars++;
+  touchStreak(p);
+  persist();
+  const el = document.querySelector('.stars b');
+  if (el) { el.textContent = p.stars; el.parentElement.classList.remove('bump'); void el.offsetWidth; el.parentElement.classList.add('bump'); }
+  if (Math.floor(p.stars / STARS_PER_STICKER) > before && before < STICKERS.length) {
+    setTimeout(() => showStickerToast(STICKERS[before], quiet), 1300);
+  }
+}
+function showStickerToast(s, quiet) {
+  sfx.sticker();
+  const t = document.createElement('div');
+  t.className = 'sticker-toast';
+  t.innerHTML = `<span>${s}</span>${label('New sticker!', 'ملصق جديد!')}`;
+  document.body.appendChild(t);
+  if (!quiet) speakPair('ملصق جديد!', 'New sticker!');
+  setTimeout(() => t.remove(), 2800);
+}
+const PRAISE = () => [[g('أحسنتِ', 'أحسنتَ'), 'Great job'], ['ممتاز', 'Excellent'], ['رائع', 'Wonderful'], ['برافو', 'Well done'], ['ما شاء الله', 'Amazing']];
+
+// ---------- game: Find it ----------
+let game = {};
+function stopGames() {
+  clearTimeout(game.timer);
+  cancelAnimationFrame(game.raf);
+  clearInterval(game.spawn);
+  game = {};
+}
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let findLevel = 0;
+function findRound() {
+  const pool = ['animals', 'fruits', 'colors', 'things', 'shapes', 'body', 'numbers'];
+  const want = pick(pool);
+  const topic = LEARN_TOPICS.find((t) => t.id === want);
+  let items = topic.items;
+  if (topic.id === 'numbers') items = items.slice(0, P().age === 'big' ? 10 : 5);
+  const base = P().age === 'big' ? 4 : 0;
+  const lvl = findLevel + base;
+  const n = lvl < 3 ? 2 : lvl < 7 ? 3 : 4;
+  const opts = shuffle(items).slice(0, n);
+  const target = pick(opts);
+  game.find = { topic, target, opts };
+  const box = document.getElementById('choices');
+  box.className = 'choices n' + n;
+  box.innerHTML = opts.map((o, k) => `<button class="choice pop-in" style="animation-delay:${k * 0.08}s" data-choice="${k}">${cardFace(o)}</button>`).join('');
+  document.getElementById('askText').innerHTML = label(askEn(topic, target), askAr(topic, target));
+  askFind();
+}
+function askAr(t, it) {
+  if (t.id === 'colors') return `أين اللون ${it.ar}؟`;
+  if (t.id === 'numbers') return `أين الرقم ${it.ar}؟`;
+  return it.ar.includes(' ') ? `أين ${it.ar}؟` : `أين ال${it.ar}؟`;
+}
+function askEn(t, it) {
+  if (t.id === 'colors') return `Where is ${it.en.toLowerCase()}?`;
+  if (t.id === 'numbers') return `Where is number ${it.en.toLowerCase()}?`;
+  return `Where is the ${it.en.toLowerCase()}?`;
+}
+function askFind() {
+  const { topic, target } = game.find || {};
+  if (topic) speakPair(askAr(topic, target), askEn(topic, target));
+}
+function chooseFind(k, btn) {
+  const f = game.find;
+  if (!f || f.done) return;
+  if (f.opts[k] === f.target) {
+    f.done = true;
+    btn.classList.add('right');
+    sfx.win(); confetti(); addStar(); buzz(20);
+    const [ar, en] = pick(PRAISE());
+    say([...(wantAr() ? [[`${ar} يا ${kid()}!`, 'ar']] : []), ...(wantEn() ? [[`${en}, ${P().name}!`, 'en']] : [])]);
+    findLevel++;
+    game.timer = setTimeout(findRound, 2600);
+  } else {
+    btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+    sfx.oops(); buzz(60);
+    speakPair(g('حاولي مرة أخرى', 'حاول مرة أخرى'), 'Try again!');
+    game.timer = setTimeout(askFind, 1800);
+  }
+}
+
+// ---------- game: Bubbles ----------
+function startBubbles() {
+  const pond = document.getElementById('pond');
+  const pool = LEARN_TOPICS.filter((t) => ['animals', 'fruits', 'colors', 'things'].includes(t.id)).flatMap((t) => t.items);
+  let pops = 0;
+  const bubbles = [];
+  const spawn = (startY) => {
+    if (bubbles.length > 7) return;
+    const it = pick(pool);
+    const size = 86 + Math.random() * 40;
+    const el = document.createElement('button');
+    el.className = 'bub';
+    el.style.width = el.style.height = size + 'px';
+    el.innerHTML = it.color ? `<span class="dot" style="background:${it.color}"></span>` : `<span>${it.e}</span>`;
+    const w = pond.clientWidth, h = pond.clientHeight;
+    const b = { el, it, x: Math.random() * Math.max(1, w - size), y: typeof startY === 'number' ? startY : h + 10, v: 0.45 + Math.random() * 0.55, ph: Math.random() * 6, size };
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (b.popped) return;
+      b.popped = true;
+      el.classList.add('popped');
+      sfx.pop();
+      speakPair(it.ar, it.en);
+      setTimeout(() => el.remove(), 300);
+      if (++pops % 8 === 0) { addStar(); confetti(20); sfx.win(); }
+    });
+    pond.appendChild(el);
+    bubbles.push(b);
+  };
+  let last = performance.now();
+  const tick = (now = performance.now()) => {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    for (let k = bubbles.length - 1; k >= 0; k--) {
+      const b = bubbles[k];
+      b.y -= b.v * 96 * dt; b.ph += 1.8 * dt;
+      b.el.style.transform = `translate(${b.x + Math.sin(b.ph) * 14}px, ${b.y}px)`;
+      if (b.popped || b.y < -b.size - 10) { if (!b.popped) b.el.remove(); bubbles.splice(k, 1); }
+    }
+    game.raf = requestAnimationFrame(tick);
+  };
+  for (let k = 0; k < 4; k++) spawn(pond.clientHeight * (0.25 + k * 0.18)); // start with bubbles on screen
+  game.spawn = setInterval(spawn, 1100);
+  game.raf = requestAnimationFrame(tick);
+}
+
+// ---------- game: Pairs ----------
+let pairsLevel = 0;
+function startPairs() {
+  const pool = LEARN_TOPICS.filter((t) => ['animals', 'fruits', 'things'].includes(t.id)).flatMap((t) => t.items);
+  const n = P().age === 'big' ? (pairsLevel < 2 ? 4 : 6) : (pairsLevel < 2 ? 2 : 3);
+  const chosen = shuffle(pool).slice(0, n);
+  const deck = shuffle([...chosen, ...chosen]);
+  game.pairs = { deck, open: [], found: 0, n, lock: false };
+  const box = document.getElementById('pairs');
+  box.className = 'pairs n' + deck.length;
+  box.innerHTML = deck.map((it, k) => `<button class="pcardg" data-pair="${k}"><span class="back">⭐</span><span class="front">${it.e}</span></button>`).join('');
+  speakPair(g('اعثري على الصورتين المتشابهتين', 'اعثر على الصورتين المتشابهتين'), 'Find the two that match!');
+}
+function flipPair(k, btn) {
+  const gm = game.pairs;
+  if (!gm || gm.lock || btn.classList.contains('open')) return;
+  btn.classList.add('open');
+  sfx.flip();
+  gm.open.push([k, btn]);
+  const it = gm.deck[k];
+  if (gm.open.length === 2) {
+    const [[a, ba], [b, bb]] = gm.open;
+    gm.open = [];
+    if (gm.deck[a] === gm.deck[b]) {
+      ba.classList.add('matched'); bb.classList.add('matched');
+      gm.found++;
+      speakPair(it.ar, it.en);
+      if (gm.found === gm.n) {
+        sfx.win(); confetti(); addStar(); pairsLevel++;
+        const [ar, en] = pick(PRAISE());
+        setTimeout(() => speakPair(`${ar} يا ${kid()}!`, `${en}, ${P().name}!`), 900);
+        game.timer = setTimeout(() => { if (screen === 'pairs') startPairs(); }, 3200);
+      } else sfx.pop();
+    } else {
+      gm.lock = true;
+      game.timer = setTimeout(() => { ba.classList.remove('open'); bb.classList.remove('open'); gm.lock = false; }, 1000);
+    }
+  } else {
+    speakPair(it.ar, it.en);
+  }
+}
+
+// ---------- screen time & bedtime ----------
+let restPending = false;
+function restDue() {
+  const p = P();
+  if (p === GUEST) return false;
+  return inBedtime(S) || p.usage.seconds >= allowedSeconds(S, p);
+}
+function goRest() {
+  restPending = false;
+  if (isPlayerOpen()) closePlayer(true);
+  const bed = inBedtime(S);
+  go('rest', { reason: bed ? 'bed' : 'time' });
+  setTimeout(() => speakPair(
+    bed ? `${g('تصبحين', 'تصبح')} على خير يا ${kid()}` : `وقت الراحة يا ${kid()}. ${g('أحسنتِ', 'أحسنتَ')} اليوم!`,
+    bed ? `Good night, ${P().name}` : `Time to rest, ${P().name}. Great job today!`), 400);
+}
+let overrun = 0;
+setInterval(() => {
+  const p = P();
+  if (p === GUEST) return;
+  if (p.usage.date !== today()) p.usage = { date: today(), seconds: 0, bonus: 0 };
+  if (document.visibilityState !== 'visible' || ['start', 'onboard', 'rest', 'parent'].includes(screen)) return;
+  p.usage.seconds += 5;
+  persist();
+  if (restDue()) {
+    if (isPlayerOpen()) { // let the current video finish, but never more than 5 extra minutes
+      restPending = true;
+      overrun += 5;
+      if (overrun >= 300) { overrun = 0; goRest(); }
+    } else if (!['dplay'].includes(screen)) goRest(); // never interrupt a word mid-dictation; next screen change will
+  } else overrun = 0;
+}, 5000);
+
+// ---------- parent gate (math question, or the parent's PIN) ----------
+function parentGate() {
+  stopVoice();
+  const usePin = !!S.pin;
+  const a = 12 + Math.floor(Math.random() * 8), b = 3 + Math.floor(Math.random() * 7);
+  const ans = usePin ? S.pin : String(a * b);
+  let typed = '';
+  const m = document.createElement('div');
+  m.className = 'gate';
+  m.innerHTML = `<div class="gatebox"><h2>Grown-ups only · للكبار فقط</h2>
+    <p class="q">${usePin ? 'PIN' : `${a} × ${b} = ?`}</p>
+    <p class="gtyped">&nbsp;</p>
+    <div class="gpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✔'].map((x) => `<button data-n="${x}">${x}</button>`).join('')}</div>
+    <button class="gclose" data-n="x" aria-label="Close">✖</button></div>`;
+  const show = () => { m.querySelector('.gtyped').textContent = (usePin ? '•'.repeat(typed.length) : typed) || ' '; };
+  const submit = () => { if (typed === ans) { m.remove(); go('parent'); } else { m.remove(); } };
+  m.addEventListener('click', (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    const n = t.dataset.n;
+    if (n === 'x') return m.remove();
+    if (n === '⌫') typed = typed.slice(0, -1);
+    else if (n === '✔') return submit();
+    else if (typed.length < 4) typed += n;
+    show();
+    if (usePin && typed.length === 4) submit();
+  });
+  document.body.appendChild(m);
+}
+
+// ---------- events ----------
+let holdTimer;
+document.addEventListener('pointerdown', (e) => {
+  const h = e.target.closest('[data-hold]');
+  if (!h) return;
+  h.classList.add('holding');
+  holdTimer = setTimeout(() => { h.classList.remove('holding'); parentGate(); }, 1500);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => document.addEventListener(ev, () => {
+  clearTimeout(holdTimer);
+  document.querySelectorAll('.holding').forEach((x) => x.classList.remove('holding'));
+}, true));
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, [data-action]');
+  if (!t || t.closest('.gate') || t.closest('.player')) return;
+  const d = t.dataset;
+  if (d.hold) return; // handled by press-and-hold
+
+  // onboarding
+  if (d.ob) {
+    obRead();
+    params.form[d.ob] = d.val;
+    sfx.tap();
+    render();
+    if (d.ob === 'lang' || d.ob === 'avatar' || d.ob === 'gender' || d.ob === 'age') { /* keep typed names */ }
+    return;
+  }
+  if (d.action === 'ob-save') return obSave();
+  if (d.pick) return enterAs(d.pick);
+
+  if (screen === 'parent') return parentClick(t, d);
+  if (dict.onClick(t, d)) return;
+  sfx.tap();
+
+  if (d.go) {
+    if (d.go === 'start') stopVoice();
+    go(d.go);
+    if (d.sayAr || d.sayEn) speakPair(d.sayAr, d.sayEn);
+    return;
+  }
+  if (d.cat && !d.play) {
+    params.cat = d.cat;
+    render();
+    speakPair(d.sayAr, d.sayEn);
+    return;
+  }
+  if (d.play) return playFrom(d.cat, Number(d.play));
+  if (d.topic) { go('card', { topic: d.topic, i: 0 }); return; }
+  if (d.step) {
+    const tp = LEARN_TOPICS.find((x) => x.id === params.topic);
+    params.i = (params.i + Number(d.step) + tp.items.length) % tp.items.length;
+    render();
+    return;
+  }
+  if (d.action === 'say-card') {
+    t.classList.remove('wobble'); void t.offsetWidth; t.classList.add('wobble');
+    sayCard();
+    return;
+  }
+  if (d.dhikr) {
+    const x = DHIKR[Number(d.dhikr)];
+    t.classList.remove('wobble'); void t.offsetWidth; t.classList.add('wobble');
+    say([[x.ar, 'ar'], ...(wantEn() ? [[x.en, 'en']] : [])]);
+    return;
+  }
+  if (d.game) { go(d.game); return; }
+  if (d.choice) return chooseFind(Number(d.choice), t);
+  if (d.action === 'repeat-ask') return askFind();
+  if (d.pair) return flipPair(Number(d.pair), t);
+  if (d.sticker) {
+    if (t.classList.contains('got')) { sfx.sticker(); t.classList.remove('wobble'); void t.offsetWidth; t.classList.add('wobble'); }
+    else speakPair(g('اجمعي النجوم لتحصلي على ملصق', 'اجمع النجوم لتحصل على ملصق'), 'Collect stars to get a sticker!');
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (screen === 'dplay' && !document.querySelector('.gate')) dict.onKey(e);
+  if (screen === 'onboard' && e.key === 'Enter' && e.target.id === 'obName') obSave();
+});
+
+// swipe between learn cards
+let sx = null;
+document.addEventListener('touchstart', (e) => { if (screen === 'card') sx = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend', (e) => {
+  if (screen !== 'card' || sx === null) return;
+  const dx = e.changedTouches[0].clientX - sx;
+  sx = null;
+  if (Math.abs(dx) < 60) return;
+  const tp = LEARN_TOPICS.find((x) => x.id === params.topic);
+  const dir = (dx < 0 ? 1 : -1) * (document.documentElement.dir === 'rtl' ? -1 : 1);
+  params.i = (params.i + dir + tp.items.length) % tp.items.length;
+  render();
+});
+
+// ---------- parent panel actions ----------
+const PK = () => S.profiles.find((p) => p.id === params.pk);
+function parentClick(t, d) {
+  const pk = PK();
+  if (d.pk) { readParentInputs(); params.pk = d.pk; persist(); render(); return; }
+  const seg = t.closest('[data-seg]');
+  if (seg && d.val !== undefined) {
+    readParentInputs();
+    const k = seg.dataset.seg;
+    if (k === 'limit') S.limitMin = Number(d.val);
+    else if (pk) {
+      if (k === 'rate') pk.rate = Number(d.val);
+      else pk[k] = d.val;
+      if (pk.id === S.current) setRate(pk.rate);
+    }
+    persist(); render();
+    return;
+  }
+  if (d.action === 'parent-exit') {
+    readParentInputs(); persist();
+    if (!S.profiles.length) return go('onboard');
+    if (restDue()) return goRest();
+    go('home');
+    return;
+  }
+  if (d.action === 'add-child') { readParentInputs(); persist(); go('onboard'); return; }
+  if (d.action === 'test-voice' && pk) {
+    readParentInputs();
+    say([[`أهلاً ${pk.nameAr || pk.name}، هذه قطة`, 'ar'], [`Hello ${pk.name}, this is a cat`, 'en']], { rate: pk.rate });
+    return;
+  }
+  if (d.action === 'bonus' && pk) { pk.usage.bonus = (pk.usage.bonus || 0) + 10; if (!S.limitMin) S.limitMin = 30; persist(); render(); return; }
+  if (d.action === 'reset-child' && pk) {
+    if (confirm(`Reset stars, stickers and Listen & Write progress for ${pk.name}?`)) {
+      const fresh = newProfile();
+      Object.assign(pk, { stars: 0, streak: fresh.streak, dict: { ...fresh.dict, lang: pk.dict.lang }, log: [] });
+      persist(); render();
+    }
+    return;
+  }
+  if (d.action === 'delete-child' && pk) {
+    if (confirm(`Delete ${pk.name} and all of their progress? This cannot be undone.`)) {
+      S.profiles = S.profiles.filter((p) => p.id !== pk.id);
+      if (S.current === pk.id) S.current = S.profiles[0]?.id || null;
+      params.pk = S.current;
+      persist(); render();
+    }
+    return;
+  }
+  if (d.action === 'set-pin') {
+    const v = document.getElementById('pPin').value.trim();
+    if (!/^\d{4}$/.test(v)) { alert('The PIN must be 4 digits.'); return; }
+    S.pin = v; persist(); render();
+    return;
+  }
+  if (d.action === 'clear-pin') { S.pin = ''; persist(); render(); return; }
+  if (d.action === 'add-video') return addVideo();
+  if (d.action === 'dl-files') return dlFiles();
+  if (d.action === 'dl-url') return dlUrl();
+  if (d.dldel) {
+    const v = savedList().find((x) => x.id === d.dldel);
+    if (v && confirm(`Delete "${v.t}" from this device?`)) removeSaved(v.id).then(render);
+    return;
+  }
+  if (d.action === 'offline-pack') return offlinePack(t);
+  if (d.action === 'backup') return backup();
+  if (d.del) { S.custom = S.custom.filter((v) => v.id !== d.del); S.hidden = S.hidden.filter((x) => x !== d.del); persist(); render(); }
+}
+function readParentInputs() {
+  const v = (id) => document.getElementById(id);
+  const pk = PK();
+  if (pk && v('pOpenAll')) pk.dict.openAll = v('pOpenAll').checked;
+  if (pk && v('pName')) {
+    pk.name = v('pName').value.trim() || pk.name || 'Child';
+    pk.nameAr = v('pNameAr').value.trim();
+  }
+  if (v('pMusic')) S.musicFree = v('pMusic').checked;
+  if (v('pBed')) {
+    S.bedtimeOn = v('pBed').checked;
+    S.bedFrom = v('pBedFrom').value || '20:00';
+    S.bedTo = v('pBedTo').value || '07:00';
+  }
+}
+document.addEventListener('change', (e) => {
+  if (screen !== 'parent') return;
+  if (e.target.id === 'restoreFile') return restore(e.target.files[0]);
+  if (e.target.id === 'dlFile') {
+    const n = e.target.files.length;
+    document.getElementById('dlMsg').textContent = n ? `${n} file${n > 1 ? 's' : ''} chosen – press “Save to this device”.` : '';
+    return;
+  }
+  const id = e.target.dataset.show;
+  if (id) {
+    S.hidden = e.target.checked ? S.hidden.filter((x) => x !== id) : [...new Set([...S.hidden, id])];
+    persist();
+    return;
+  }
+  readParentInputs(); persist();
+});
+function addVideo() {
+  const msg = document.getElementById('pAddMsg');
+  const id = parseYouTubeId(document.getElementById('pUrl').value);
+  if (!id) { msg.textContent = '⚠️ That does not look like a YouTube link.'; return; }
+  if (allVideos().some((v) => v.id === id)) { msg.textContent = 'Already in the list.'; return; }
+  const img = new Image();
+  img.onload = () => {
+    if (img.naturalWidth <= 120) { msg.textContent = '⚠️ Video not found.'; return; } // YouTube's grey placeholder is 120px
+    S.custom.push({
+      id, c: document.getElementById('pCat').value, l: document.getElementById('pLang').value,
+      m: !document.getElementById('pNoMusic').checked, t: document.getElementById('pTitle').value.trim() || 'My video',
+    });
+    readParentInputs(); persist(); render();
+    document.getElementById('pAddMsg').textContent = '✅ Added!';
+  };
+  img.onerror = () => { msg.textContent = '⚠️ Could not check the video (are you online?).'; };
+  img.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+}
+
+// ---------- downloads, offline pack, backup ----------
+function dlMeta() {
+  return {
+    c: document.getElementById('dlCat').value, l: document.getElementById('dlLang').value,
+    m: !document.getElementById('dlNoMusic').checked, t: document.getElementById('dlTitle').value.trim(),
+  };
+}
+async function dlFiles() {
+  const files = [...(document.getElementById('dlFile').files || [])];
+  const msg = document.getElementById('dlMsg');
+  if (!files.length) { msg.textContent = '⚠️ Choose one or more video / audio files first.'; return; }
+  const meta = dlMeta();
+  askPersist();
+  let ok = 0;
+  for (const [k, f] of files.entries()) {
+    msg.textContent = `⏳ Saving ${k + 1} / ${files.length}: ${f.name} (${fmtSize(f.size)})…`;
+    try { await saveBlob(f, { ...meta, t: files.length > 1 ? '' : meta.t, name: f.name }); ok++; }
+    catch (err) { msg.textContent = `⚠️ ${f.name}: ${err.name === 'QuotaExceededError' ? 'the device is full' : err.message}`; await new Promise((r) => setTimeout(r, 1500)); }
+  }
+  render();
+  document.getElementById('dlMsg').textContent = `✅ ${ok} saved. They are in Videos → 📥 Saved.`;
+}
+async function dlUrl() {
+  const url = document.getElementById('dlUrl').value.trim();
+  const msg = document.getElementById('dlMsg');
+  if (parseYouTubeId(url)) { msg.textContent = '⚠️ YouTube does not allow saving its videos. Use “Add a video” below to add it for online watching.'; return; }
+  if (!/^https?:\/\//.test(url)) { msg.textContent = '⚠️ Paste a full link that starts with https://'; return; }
+  msg.textContent = '⏳ Downloading…';
+  askPersist();
+  try {
+    await saveFromUrl(url, dlMeta());
+    render();
+    document.getElementById('dlMsg').textContent = '✅ Saved! It is in Videos → 📥 Saved.';
+  } catch (err) {
+    msg.textContent = `⚠️ Could not download (${err.message}). Many websites block downloads from other apps – download the file to your phone first, then use “Choose videos / audio”.`;
+  }
+}
+async function fillStorage() {
+  const el = document.getElementById('dlStore');
+  if (!el) return;
+  const s = await storageInfo();
+  el.textContent = s.quota ? `Storage: ${fmtSize(s.used)} used of about ${fmtSize(s.quota)} available${s.persisted ? ' · 🔒 protected from automatic clean-up' : ''}.` : '';
+}
+async function offlinePack(btn) {
+  const msg = document.getElementById('packMsg');
+  const shell = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './js/app.js', './js/data.js', './js/store.js',
+    './js/voice.js', './js/player.js', './js/media.js', './js/dictation.js', './js/dictation-data.js', './js/scenes.js',
+    './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+  const fonts = [...document.querySelectorAll('link[href*="fonts.googleapis"]')].map((l) => l.href);
+  const pics = allVideos().map((v) => `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`);
+  btn.disabled = true;
+  askPersist();
+  try {
+    const n = await cacheEverything([...shell, ...fonts, ...pics], (k, all) => { msg.textContent = `⏳ ${k} / ${all}`; });
+    msg.textContent = `✅ Done – ${n} files stored. ${navigator.serviceWorker?.controller ? '' : 'Open the app once more from the Home Screen icon so offline mode switches on.'}`;
+  } catch (err) { msg.textContent = '⚠️ ' + err.message; }
+  btn.disabled = false;
+  fillStorage();
+}
+function backup() {
+  const data = JSON.stringify({ app: 'ayla', version: 2, saved: new Date().toISOString(), state: S }, null, 1);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = `ayla-backup-${today()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function restore(file) {
+  if (!file) return;
+  try {
+    const j = JSON.parse(await file.text());
+    const st = j.state || j;
+    if (!Array.isArray(st.profiles)) throw new Error('not an Ayla backup');
+    if (!confirm(`Restore ${st.profiles.length} child(ren) from this backup? The progress on this device will be replaced.`)) return;
+    for (const k of Object.keys(S)) delete S[k];
+    Object.assign(S, st);
+    persist();
+    location.reload();
+  } catch (err) { alert('⚠️ Could not restore: ' + err.message); }
+}
+
+// ---------- boot ----------
+refreshSaved().then((l) => { if (l.length && ['videos', 'islam', 'parent'].includes(screen)) render(); });
+window.addEventListener('online', () => ['videos', 'islam'].includes(screen) && render());
+window.addEventListener('offline', () => ['videos', 'islam'].includes(screen) && render());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') stopVoice(); });
+initVoice();
+setRate(P().rate);
+persist();
+render();
+
+const canSW = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.search.includes('sw'));
+if (canSW) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+window.__ayla = { S, P, go, render, get screen() { return screen; } }; // for testing

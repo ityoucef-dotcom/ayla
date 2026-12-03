@@ -1,0 +1,78 @@
+# Builds the apps in the cloud (no Android Studio / Node needed on the PC).
+# Result: Releases → "Ayla's World apps (latest)" → AylasWorld.apk (Android) + AylasWorld.exe (Windows)
+# Both apps open the website (GitHub Pages), so content updates reach them without reinstalling.
+name: Build apps
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['android-app/**', 'desktop-app/**', '.github/workflows/apps.yml', 'icons/icon-1024.png']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm install
+      - run: npx cap add android
+      - name: App icon
+        continue-on-error: true
+        run: |
+          mkdir -p assets
+          cp ../icons/icon-1024.png assets/icon-only.png
+          cp ../icons/icon-1024.png assets/icon-foreground.png
+          npx capacitor-assets generate --android --iconBackgroundColor '#8fd3ff' --splashBackgroundColor '#c9ecff'
+      - run: npx cap sync android
+      - name: Build
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../../AylasWorld.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: AylasWorld.apk }
+
+  exe:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: copy ..\icons\icon-512.png icon.png
+        shell: cmd
+      - run: npm install
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: desktop-app/dist/AylasWorld.exe }
+
+  release:
+    needs: [apk, exe]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - name: Publish to the "Ayla's World apps (latest)" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apps-latest
+          name: Ayla's World apps (latest)
+          body: |
+            📱 Android: download AylasWorld.apk on the phone and open it (allow "install unknown apps" once).
+            💻 Windows: download AylasWorld.exe and double-click (Windows may warn "unknown publisher" → More info → Run anyway).
+            🍎 iPhone / iPad: open https://ityoucef-dotcom.github.io/ayla/ in Safari → Share → Add to Home Screen.
+          files: |
+            AylasWorld.apk
+            AylasWorld.exe
+          make_latest: true

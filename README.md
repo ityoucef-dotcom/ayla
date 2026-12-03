@@ -1,0 +1,45 @@
+# Ayla's World · عالم آيلا
+
+A safe learning app for a 2–3 year old: videos, tap-and-learn cards, games and Islamic words, in Arabic and English.
+Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no accounts, no tracking.
+
+## What's inside
+- **Children (v2)**: on first open the app asks the child's name (+ optional Arabic name), girl/boy, age (2–5 or 6–10),
+  a friend picture and the language. Several children can share the device; each one's stars, stickers, streak,
+  screen time and Listen & Write progress are saved separately. Start screen = "Who is playing?".
+- **Listen & Write (استمع واكتب) for 6–10 — a full spelling & grammar path**: 20 Arabic rule levels (short words, الحركات,
+  السكون والشدة, المدود, ة/ت/ه, اللام الشمسية, اللام القمرية, التنوين, همزة القطع, همزة الوصل, الهمزة المتوسطة والمتطرفة,
+  الألف اللينة, hidden letters هذا/لكن/الله/عمرو, المذكر والمؤنث, المفرد والمثنى والجمع, الضمائر وأسماء الإشارة,
+  الماضي والمضارع والأمر, حروف الجر (لـ + ال = لل), جمل مفيدة, Islamic words) and 13 English levels (CVC, sh/ch/th/ck, blends,
+  magic e, vowel teams, ar/or/er/ir/ur, double letters, plurals & -ing, silent letters, days/months, a/an & is/are, sentences, Islamic words).
+  Each level opens a **rule card** (the rule in simple words + tappable examples + all its words + a video lesson for some),
+  then two ways to practise: **👆 Choose** — the app says the word and proposes 3 spellings, the wrong ones built from the
+  mistakes children really make (ة↔ه, أ↔ا, ى↔ا, dropped shamsi ل, tanween written as ن, هاذا…); and **✍️ Write** — big
+  alphabet keyboard (+ a harakat row on the harakat/tanween levels, graded with the harakat). Rule levels are strict (no "almost"),
+  and a mistake shows the rule again. "Fix my mistakes", streaks, stars; parents can open all levels.
+- **Illustrated scenes**: meadow (home/learn), night with lanterns & mosque (Islam), sea & balloons (games), space (Listen & Write).
+- **Videos (فيديو)**: 120+ hand-picked YouTube videos (Toyor Baby, Super Simple Songs, Omar & Hana, Zaky, Quran for kids…) in 12 categories (new: Stories & prophets, Science, Quran short surahs, School for 6–10: Arabic spelling lessons, phonics, times tables).
+  They play in a **locked player**: the child can't tap YouTube's logo, titles, suggestions or comments, and when a video ends the next one comes from *our* list.
+- **Learn (تعلّم)**: big picture cards that talk — animals (with sounds), food, colors, numbers 1–10, shapes, things, body parts, Arabic letters, English ABC.
+- **Islam (إسلامي)**: tap-to-hear words (Bismillah, Alhamdulillah, Assalamu alaikum…) with meaning, plus Quran/wudu/dua videos.
+  The robot voice never reads Quran — only real reciters do.
+- **Play (العب)**: "Find it!" (voice asks, child taps — gets harder slowly), Bubbles (pop and hear the name), Pairs (memory).
+- **Stickers**: every 3 stars unlocks a sticker.
+- **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
+  with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
+  stores the app, fonts and every video picture. Progress backup / restore as a file.
+- **Parents (⚙️ hold 1.5 s → multiplication question or a 4-digit PIN)**: each child's settings and progress report; language (Arabic / English / both), voice speed, music-free mode,
+  daily time limit with a gentle "time to rest" screen, bedtime lock, add your own YouTube links, hide any video, watch history.
+
+## Run on this PC
+```
+py serve.py        # http://localhost:8780
+```
+
+## Files
+- `index.html`, `css/styles.css`, `js/app.js` (screens, games, parent zone), `js/player.js` (locked YouTube player),
+  `js/voice.js` (speech + sound effects), `js/store.js` (settings on device), `js/data.js` (all videos and cards — edit here to add content),
+  `js/dictation.js` + `js/dictation-data.js` (Listen & Write and its word lists), `js/scenes.js` (SVG backgrounds), `js/media.js` (saved videos in IndexedDB + offline pack).
+- `sw.js` offline cache — bump `VERSION` on each release.
+- `android-app/` Capacitor wrapper; `.github/workflows/android.yml` builds the APK on GitHub (no Android Studio needed).
+- `tools/make_icons.py` redraws the icons.

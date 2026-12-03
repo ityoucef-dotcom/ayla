@@ -1,0 +1,9 @@
+android-app/node_modules/
+android-app/android/
+__pycache__/
+*.apk
+desktop-app/node_modules/
+desktop-app/dist/
+desktop-app/icon.png
+*.exe
+.claude/

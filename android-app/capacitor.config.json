@@ -1,0 +1,13 @@
+{
+  "appId": "app.aylaworld.kids",
+  "appName": "Ayla's World",
+  "webDir": "www",
+  "server": {
+    "url": "https://ityoucef-dotcom.github.io/ayla/",
+    "errorPath": "offline.html",
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#c9ecff"
+  }
+}

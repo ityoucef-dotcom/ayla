@@ -1,0 +1,24 @@
+{
+  "name": "aylas-world",
+  "productName": "Ayla's World",
+  "version": "3.0.0",
+  "description": "Ayla's World - safe learning app for children (Arabic + English)",
+  "main": "main.js",
+  "author": "Ayla's World",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.aylaworld.kids",
+    "productName": "Ayla's World",
+    "files": ["main.js", "offline.html", "icon.png"],
+    "win": { "target": "portable", "icon": "icon.png" },
+    "portable": { "artifactName": "AylasWorld.exe" }
+  }
+}
