@@ -1,5 +1,5 @@
 // Offline shell for Ayla's World. Bump VERSION on every release.
-const VERSION = 'ayla-v4.2.1';
+const VERSION = 'ayla-v4.2.2';
 const MEDIA = 'ayla-media-cache';   // fonts + video pictures (kept across versions)
 const PACK = 'ayla-offline-pack';   // filled by "Make the app work offline" in the parent zone (kept)
 const SHELL = [

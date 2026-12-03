@@ -698,3 +698,6 @@ body[data-theme="sea"] { background: #bfeaff; }
 .vtips { margin-top: 10px; font-size: 14px; line-height: 1.5; }
 .vtips summary { cursor: pointer; font-weight: 700; }
 .ytdl { text-decoration: none; flex: none; }
+.seg.wrap { flex-wrap: wrap; }
+.limitrow { grid-template-columns: 1fr 1fr auto; align-items: end; margin-top: 8px; }
+.limitrow input { width: 100%; }

@@ -7,7 +7,7 @@ const GLOBAL_DEFAULTS = {
   profiles: [],
   current: null,
   musicFree: false,      // show only voice-only videos
-  limitMin: 30,          // daily screen-time limit per child, 0 = no limit
+  limitMin: 180,         // daily screen-time limit per child in minutes (3 hours), 0 = no limit
   bedtimeOn: false,
   bedFrom: '20:00',
   bedTo: '07:00',
@@ -67,6 +67,8 @@ export function load() {
   const state = { ...structuredClone(GLOBAL_DEFAULTS), ...s };
   state.profiles = (state.profiles || []).map(fixProfile);
   for (const k of ['name', 'nameAr', 'lang', 'rate', 'stars', 'log', 'usage']) delete state[k];
+  // 2026-12: the daily limit became 3 hours (parents asked); move older devices to it once
+  if (!state.limit3h) { if (state.limitMin) state.limitMin = 180; state.limit3h = true; }
   if (!state.profiles.some((p) => p.id === state.current)) state.current = state.profiles[0]?.id || null;
   return state;
 }
@@ -83,6 +85,7 @@ export function parseYouTubeId(text) {
 }
 
 // seconds allowed today for one child (limit + bonus the parent granted), Infinity when there is no limit
+export const fmtMin = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 export function allowedSeconds(state, p) {
   if (!state.limitMin) return Infinity;
   return (state.limitMin + (p?.usage?.bonus || 0)) * 60;

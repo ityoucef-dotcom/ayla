@@ -1,6 +1,6 @@
 import { VIDEO_CATS, VIDEOS, LEARN_TOPICS, DHIKR, STICKERS, DUAS, videoAge } from './data.js';
 import { createExtras } from './extras.js';
-import { load, save, today, parseYouTubeId, allowedSeconds, inBedtime, newProfile, touchStreak, AVATARS } from './store.js';
+import { load, save, today, parseYouTubeId, allowedSeconds, fmtMin, inBedtime, newProfile, touchStreak, AVATARS } from './store.js';
 import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz, listVoices, setVoicePrefs, onVoices, goodVoice, setVoiceMode, hasRecordings } from './voice.js';
 import { openPlayer, closePlayer, isPlayerOpen } from './player.js';
 import { createDictation } from './dictation.js';
@@ -357,15 +357,19 @@ const SCREENS = {
         <details><summary>Recently watched (${pk.log.length})</summary>
           ${pk.log.length ? `<ol class="log">${pk.log.slice(0, 15).map((l) => `<li><span>${esc(l.t)}</span><small>${new Date(l.at).toLocaleString()}</small></li>`).join('')}</ol>` : '<p class="muted">Nothing yet.</p>'}
         </details>
-        <div class="row2"><button class="pbtn" data-action="bonus">+10 min today</button><button class="pbtn danger" data-action="reset-child">Reset progress</button></div>
+        <div class="row2"><button class="pbtn" data-action="bonus">+30 min today</button><button class="pbtn danger" data-action="reset-child">Reset progress</button></div>
         <button class="pbtn danger" data-action="delete-child">🗑 Delete ${esc(pk.name)}</button>
       </div>` : ''}
 
       <div class="pcard"><h2>Screen time · وقت الشاشة <small>(each child)</small></h2>
-        ${pk ? `<p><b>${used} min</b> used today by ${esc(pk.name)}${allowed !== Infinity ? ` of ${Math.round(allowed / 60)} min` : ''}.</p>` : ''}
-        <div class="seg" data-seg="limit">
-          ${[0, 10, 15, 20, 30, 45, 60, 90].map((v) => `<button class="${S.limitMin === v ? 'on' : ''}" data-val="${v}">${v ? v + "'" : 'No limit'}</button>`).join('')}
+        ${pk ? `<p><b>${fmtMin(used)}</b> used today by ${esc(pk.name)}${allowed !== Infinity ? ` of <b>${fmtMin(Math.round(allowed / 60))}</b>` : ''}.</p>` : ''}
+        <p class="muted">Daily limit: <b><bdi>${S.limitMin ? fmtMin(S.limitMin) : 'No limit'}</bdi></b> · <bdi>الحد اليومي</bdi></p>
+        <div class="seg wrap" data-seg="limit">
+          ${[30, 60, 90, 120, 180, 240, 300, 0].map((v) => `<button class="${S.limitMin === v ? 'on' : ''}" data-val="${v}">${v ? fmtMin(v) : 'No limit'}</button>`).join('')}
         </div>
+        <div class="row2 limitrow"><label>Hours · ساعات<input type="number" id="pLimH" min="0" max="12" inputmode="numeric" value="${Math.floor((S.limitMin || 0) / 60)}"></label>
+          <label>Minutes · دقائق<input type="number" id="pLimM" min="0" max="59" step="5" inputmode="numeric" value="${(S.limitMin || 0) % 60}"></label>
+          <button class="pbtn primary" data-action="set-limit">✔ Set · حفظ</button></div>
         <label class="row"><input type="checkbox" id="pBed" ${S.bedtimeOn ? 'checked' : ''}> Bedtime lock · وقت النوم</label>
         <div class="row2"><label>From<input type="time" id="pBedFrom" value="${S.bedFrom}"></label><label>To<input type="time" id="pBedTo" value="${S.bedTo}"></label></div>
       </div>
@@ -1019,7 +1023,15 @@ function parentClick(t, d) {
     say([[`أهلاً ${pk.nameAr || pk.name}، هذه قطة`, 'ar'], [`Hello ${pk.name}, this is a cat`, 'en']], { rate: pk.rate, device: S.voiceMode === 'device' });
     return;
   }
-  if (d.action === 'bonus' && pk) { pk.usage.bonus = (pk.usage.bonus || 0) + 10; if (!S.limitMin) S.limitMin = 30; persist(); render(); return; }
+  if (d.action === 'bonus' && pk) { pk.usage.bonus = (pk.usage.bonus || 0) + 30; if (!S.limitMin) S.limitMin = 180; persist(); render(); return; }
+  if (d.action === 'set-limit') {
+    readParentInputs();
+    const h = Math.max(0, Math.min(12, Number(document.getElementById('pLimH').value) || 0));
+    const m = Math.max(0, Math.min(59, Number(document.getElementById('pLimM').value) || 0));
+    S.limitMin = h * 60 + m; // 0 h 0 min = no limit
+    persist(); render();
+    return;
+  }
   if (d.action === 'reset-child' && pk) {
     if (confirm(`Reset stars, stickers and Listen & Write progress for ${pk.name}?`)) {
       const fresh = newProfile();
