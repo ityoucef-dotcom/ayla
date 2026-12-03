@@ -97,8 +97,8 @@ const SCENES = {
 
 const THEME = {
   start: 'meadow', onboard: 'meadow', home: 'meadow', learn: 'meadow', card: 'meadow', stickers: 'meadow', videos: 'meadow', parent: 'meadow',
-  islam: 'night', rest: 'night',
-  play: 'sea', find: 'sea', bubbles: 'sea', pairs: 'sea',
+  islam: 'night', rest: 'night', stories: 'night', story: 'night',
+  play: 'sea', find: 'sea', bubbles: 'sea', pairs: 'sea', count: 'sea', sounds: 'sea', shadow: 'sea', math: 'sea', music: 'sea',
   dmap: 'space', dlesson: 'space', dplay: 'space', dresult: 'space',
 };
 

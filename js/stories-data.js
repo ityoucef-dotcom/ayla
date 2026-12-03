@@ -1,0 +1,68 @@
+// Picture stories read aloud. Each page: a big picture (emoji scene) + one or two short sentences.
+// {n} = the child's name.  {fem|masc} in Arabic = the word for a girl | for a boy.
+export const STORIES = [
+  { id: 'bismillah', e: '🍽️', color: '#FF9F43', ar: '{n} {تقول|يقول} بسم الله', en: '{n} says Bismillah', pages: [
+    { e: '🌅😊', ar: 'استيقظ{ت|} {n} في الصباح {سعيدة|سعيدًا}.', en: '{n} woke up happy in the morning.' },
+    { e: '🤲', ar: 'قال{ت|}: الحمد لله الذي أحيانا.', en: '{n} said: Alhamdulillah!' },
+    { e: '🥣🍌', ar: 'جاءت ماما بالفطور: حليب وموز لذيذ.', en: 'Mom brought breakfast: milk and a yummy banana.' },
+    { e: '✋🧼', ar: 'غسل{ت|} {n} يدي{ها|ه} بالماء والصابون.', en: '{n} washed both hands with soap and water.' },
+    { e: '🍽️', ar: 'وقبل أن {تأكل|يأكل} قال{ت|}: بسم الله.', en: 'Before eating, {n} said: Bismillah.' },
+    { e: '😋💛', ar: 'أكل{ت|} {n} بيد{ها|ه} اليمنى، ثم قال{ت|}: الحمد لله!', en: '{n} ate with the right hand, then said: Alhamdulillah!' },
+  ]},
+  { id: 'carrot', e: '🥕', color: '#20BF6B', ar: 'الأرنب والجزرة الكبيرة', en: 'The Rabbit and the Big Carrot', pages: [
+    { e: '🐰🌱', ar: 'كان هناك أرنب صغير اسمه بندق.', en: 'There was a little rabbit called Bunduq.' },
+    { e: '🐰🥕', ar: 'وجد بندق جزرة كبيرة كبيرة في الحديقة.', en: 'Bunduq found a big, big carrot in the garden.' },
+    { e: '🐿️🦔', ar: 'جاء صديقاه السنجاب والقنفذ، وكانا جائعين.', en: 'His friends, Squirrel and Hedgehog, came by. They were hungry.' },
+    { e: '🤔', ar: 'فكّر بندق: الجزرة كبيرة، تكفينا جميعًا!', en: 'Bunduq thought: the carrot is big, there is enough for all of us!' },
+    { e: '🐰🥕🐿️🦔', ar: 'قسم بندق الجزرة ثلاث قطع، وأعطى كل صديق قطعة.', en: 'He cut the carrot into three pieces and gave one to each friend.' },
+    { e: '😊💛', ar: 'أكلوا معًا وضحكوا. المشاركة تجعلنا سعداء!', en: 'They ate together and laughed. Sharing makes us happy!' },
+  ]},
+  { id: 'cat', e: '🐱', color: '#45AAF2', ar: 'القطة العطشى', en: 'The Thirsty Cat', pages: [
+    { e: '☀️🔥', ar: 'كان اليوم حارًا جدًا.', en: 'It was a very hot day.' },
+    { e: '🐱😿', ar: 'رأت ليلى قطة صغيرة تجلس في الشمس، وهي عطشى.', en: 'Layla saw a little cat sitting in the sun. It was thirsty.' },
+    { e: '👧💧', ar: 'ركضت ليلى وأحضرت صحنًا فيه ماء بارد.', en: 'Layla ran and brought a bowl of cool water.' },
+    { e: '🐱💧', ar: 'شربت القطة وشربت حتى ارتوت.', en: 'The cat drank and drank until she was not thirsty any more.' },
+    { e: '🐱💛👧', ar: 'قالت القطة: مياو! أي: شكرًا يا ليلى.', en: 'The cat said: Meow! That means: thank you, Layla.' },
+    { e: '🤲✨', ar: 'الله يحب من يرحم الحيوانات. {كوني رحيمة|كن رحيمًا} دائمًا!', en: 'Allah loves those who are kind to animals. Always be kind!' },
+  ]},
+  { id: 'lion', e: '🦁', color: '#F7B731', ar: 'الأسد والفأر', en: 'The Lion and the Mouse', pages: [
+    { e: '🦁😴', ar: 'كان الأسد نائمًا تحت الشجرة.', en: 'The lion was sleeping under a tree.' },
+    { e: '🐭🦁', ar: 'ركض فأر صغير فوق أنفه، فاستيقظ الأسد وأمسكه.', en: 'A little mouse ran over his nose. The lion woke up and caught him.' },
+    { e: '🐭🙏', ar: 'قال الفأر: أرجوك اتركني، ربما أساعدك يومًا ما!', en: 'The mouse said: please let me go, maybe one day I can help you!' },
+    { e: '🦁😄', ar: 'ضحك الأسد وتركه يذهب.', en: 'The lion laughed and let him go.' },
+    { e: '🦁🕸️', ar: 'بعد أيام، وقع الأسد في شبكة الصياد.', en: 'Some days later, the lion was caught in a hunter\'s net.' },
+    { e: '🐭✂️', ar: 'جاء الفأر وقرض الحبال بأسنانه الصغيرة.', en: 'The mouse came and chewed the ropes with his little teeth.' },
+    { e: '🦁🤝🐭', ar: 'صار الأسد حرًا، وصار الاثنان صديقين. الصغير يستطيع أن يساعد أيضًا!', en: 'The lion was free, and they became friends. Little ones can help too!' },
+  ]},
+  { id: 'race', e: '🐢', color: '#10AC84', ar: 'السلحفاة والأرنب', en: 'The Tortoise and the Hare', pages: [
+    { e: '🐇💨', ar: 'كان الأرنب سريعًا جدًا، ويضحك من السلحفاة البطيئة.', en: 'The hare was very fast, and he laughed at the slow tortoise.' },
+    { e: '🐢🏁🐇', ar: 'قالت السلحفاة: هيا نتسابق!', en: 'The tortoise said: let\'s have a race!' },
+    { e: '🐇🌳😴', ar: 'ركض الأرنب بعيدًا، ثم قال: سأنام قليلًا.', en: 'The hare ran far ahead, then said: I will have a little nap.' },
+    { e: '🐢👣', ar: 'مشت السلحفاة ببطء، لكنها لم تتوقف أبدًا.', en: 'The tortoise walked slowly, but she never stopped.' },
+    { e: '🐢🏁🏆', ar: 'وصلت السلحفاة أولًا وفازت بالسباق!', en: 'The tortoise got there first and won the race!' },
+    { e: '💪✨', ar: 'من يستمر ولا يستسلم ينجح.', en: 'Keep going and never give up!' },
+  ]},
+  { id: 'ant', e: '🐜', color: '#EB3B5A', ar: 'النملة النشيطة', en: 'The Busy Ant', pages: [
+    { e: '☀️🐜🌾', ar: 'في الصيف، كانت النملة تجمع الحبوب كل يوم.', en: 'In summer, the ant collected grain every day.' },
+    { e: '🦗🎶', ar: 'أما الجندب فكان يلعب طوال النهار.', en: 'The grasshopper just played all day long.' },
+    { e: '🐜🏠', ar: 'قالت النملة: الشتاء قادم، يجب أن نستعد!', en: 'The ant said: winter is coming, we must get ready!' },
+    { e: '❄️🦗🥶', ar: 'جاء الشتاء البارد، ولم يجد الجندب طعامًا.', en: 'Cold winter came, and the grasshopper had no food.' },
+    { e: '🐜🍞🦗', ar: 'شاركته النملة طعامها، وقال الجندب: سأعمل في الصيف القادم!', en: 'The ant shared her food. The grasshopper said: next summer I will work too!' },
+  ]},
+  { id: 'raindrop', e: '💧', color: '#2E86DE', ar: 'قطرة المطر الصغيرة', en: 'The Little Raindrop', pages: [
+    { e: '🌊💧', ar: 'كانت قطرة صغيرة تعيش في البحر.', en: 'A little drop of water lived in the sea.' },
+    { e: '☀️💧⬆️', ar: 'سخّنتها الشمس، فصعدت إلى السماء بخارًا.', en: 'The sun warmed her, and she rose up into the sky as vapour.' },
+    { e: '☁️☁️', ar: 'اجتمعت مع قطرات كثيرة وصارت غيمة.', en: 'She joined many other drops and became a cloud.' },
+    { e: '🌧️', ar: 'صارت الغيمة ثقيلة، فنزلت القطرات مطرًا.', en: 'The cloud got heavy, and the drops fell down as rain.' },
+    { e: '🌱🌸', ar: 'شربت الأزهار والأشجار، وفرح الجميع.', en: 'The flowers and trees drank, and everyone was happy.' },
+    { e: '🏞️🌊', ar: 'ثم جرت القطرة في النهر، وعادت إلى البحر. الحمد لله على المطر!', en: 'Then she flowed down the river back to the sea. Thank Allah for the rain!' },
+  ]},
+  { id: 'night', e: '🌙', color: '#5F27CD', ar: 'تصبح على خير', en: 'Good Night', pages: [
+    { e: '🌇', ar: 'غابت الشمس، وجاء الليل.', en: 'The sun went down, and night came.' },
+    { e: '🛁🫧', ar: 'استحمّ{ت|} {n} بالماء الدافئ.', en: '{n} had a warm bath.' },
+    { e: '🪥😁', ar: 'ونظّف{ت|} أسنان{ها|ه} بالفرشاة.', en: 'Then {n} brushed every tooth.' },
+    { e: '📖👩', ar: 'قرأت ماما قصة جميلة.', en: 'Mom read a lovely story.' },
+    { e: '🤲', ar: 'قال{ت|} {n}: باسمك اللهم أموت وأحيا.', en: '{n} said the bedtime dua: Bismika Allahumma amutu wa ahya.' },
+    { e: '😴🌙⭐', ar: 'تصبح{ين|} على خير يا {n}. نومًا هنيئًا!', en: 'Good night, {n}. Sweet dreams!' },
+  ]},
+];

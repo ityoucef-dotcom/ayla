@@ -108,3 +108,6 @@ export const sfx = {
 };
 
 export function buzz(ms = 30) { try { navigator.vibrate?.(ms); } catch { /* */ } }
+
+// the shared audio context (music section uses it for instruments)
+export function audioCtx() { unlockAudio(); return ctx; }

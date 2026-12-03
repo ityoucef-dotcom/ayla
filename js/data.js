@@ -225,7 +225,94 @@ export const LEARN_TOPICS = [
     { e: '🦷', en: 'Tooth', ar: 'سن' }, { e: '✋', en: 'Hand', ar: 'يد' },
     { e: '🦶', en: 'Foot', ar: 'قدم' }, { e: '💪', en: 'Arm', ar: 'ذراع' },
   ]},
-  { id: 'arabic', emoji: 'أ', en: 'Arabic letters', ar: 'الحروف العربية', color: '#10AC84', arOnly: true, items: [
+  { id: 'vehicles', emoji: '🚒', en: 'Vehicles', ar: 'المركبات', color: '#FA8231', items: [
+    { e: '🚗', en: 'Car', ar: 'سيارة', sEn: 'Beep beep!', sAr: 'بيب بيب' }, { e: '🚌', en: 'Bus', ar: 'حافلة' },
+    { e: '🚒', en: 'Fire truck', ar: 'سيارة إطفاء', sEn: 'Nee naw nee naw!', sAr: 'ني نو ني نو' }, { e: '🚑', en: 'Ambulance', ar: 'سيارة إسعاف' },
+    { e: '🚓', en: 'Police car', ar: 'سيارة شرطة' }, { e: '🚕', en: 'Taxi', ar: 'سيارة أجرة' },
+    { e: '🚜', en: 'Tractor', ar: 'جرار' }, { e: '🚚', en: 'Truck', ar: 'شاحنة' },
+    { e: '🚂', en: 'Train', ar: 'قطار', sEn: 'Choo choo!', sAr: 'توت توت' }, { e: '✈️', en: 'Airplane', ar: 'طائرة', sEn: 'Zoom!', sAr: 'ووووو' },
+    { e: '🚁', en: 'Helicopter', ar: 'مروحية' }, { e: '🚀', en: 'Rocket', ar: 'صاروخ' },
+    { e: '⛵', en: 'Boat', ar: 'قارب' }, { e: '🚢', en: 'Ship', ar: 'سفينة' },
+    { e: '🚲', en: 'Bicycle', ar: 'دراجة', sEn: 'Ring ring!', sAr: 'ترن ترن' }, { e: '🛴', en: 'Scooter', ar: 'سكوتر' },
+  ]},
+  { id: 'family', emoji: '👨‍👩‍👧', en: 'My Family', ar: 'عائلتي', color: '#EE5A8F', noAl: true, items: [
+    { e: '👩', en: 'Mom', ar: 'ماما' }, { e: '👨', en: 'Dad', ar: 'بابا' },
+    { e: '👧', en: 'Sister', ar: 'أختي' }, { e: '👦', en: 'Brother', ar: 'أخي' },
+    { e: '👵', en: 'Grandma', ar: 'جدتي' }, { e: '👴', en: 'Grandpa', ar: 'جدي' },
+    { e: '👶', en: 'Baby', ar: 'طفل صغير' }, { e: '👨‍👩‍👧‍👦', en: 'Family', ar: 'عائلة' },
+    { e: '🧕', en: 'Aunt', ar: 'خالتي' }, { e: '🧔', en: 'Uncle', ar: 'عمي' },
+  ]},
+  { id: 'feelings', emoji: '😊', en: 'Feelings', ar: 'المشاعر', color: '#F7B731', noAl: true, items: [
+    { e: '😊', en: 'Happy', ar: 'سعيد' }, { e: '😢', en: 'Sad', ar: 'حزين' },
+    { e: '😠', en: 'Angry', ar: 'غاضب' }, { e: '😨', en: 'Scared', ar: 'خائف' },
+    { e: '😴', en: 'Sleepy', ar: 'نعسان' }, { e: '😲', en: 'Surprised', ar: 'متفاجئ' },
+    { e: '🤒', en: 'Sick', ar: 'مريض' }, { e: '😋', en: 'Hungry', ar: 'جائع' },
+    { e: '🥰', en: 'Love', ar: 'حب' }, { e: '😂', en: 'Laughing', ar: 'يضحك' },
+  ]},
+  { id: 'clothes', emoji: '👕', en: 'Clothes', ar: 'الملابس', color: '#45AAF2', items: [
+    { e: '👕', en: 'T-shirt', ar: 'قميص' }, { e: '👖', en: 'Trousers', ar: 'بنطال' },
+    { e: '👗', en: 'Dress', ar: 'فستان' }, { e: '🧥', en: 'Coat', ar: 'معطف' },
+    { e: '🧦', en: 'Socks', ar: 'جوارب' }, { e: '👟', en: 'Shoes', ar: 'حذاء' },
+    { e: '🧢', en: 'Cap', ar: 'قبعة' }, { e: '🧤', en: 'Gloves', ar: 'قفازات' },
+    { e: '🧣', en: 'Scarf', ar: 'وشاح' }, { e: '👓', en: 'Glasses', ar: 'نظارة' },
+    { e: '🩳', en: 'Shorts', ar: 'سروال قصير' }, { e: '🥿', en: 'Slippers', ar: 'شبشب' },
+  ]},
+  { id: 'veggies', emoji: '🥦', en: 'Vegetables', ar: 'الخضروات', color: '#20BF6B', items: [
+    { e: '🥕', en: 'Carrot', ar: 'جزر' }, { e: '🥦', en: 'Broccoli', ar: 'بروكلي' },
+    { e: '🍅', en: 'Tomato', ar: 'طماطم' }, { e: '🥒', en: 'Cucumber', ar: 'خيار' },
+    { e: '🌽', en: 'Corn', ar: 'ذرة' }, { e: '🥔', en: 'Potato', ar: 'بطاطا' },
+    { e: '🧅', en: 'Onion', ar: 'بصل' }, { e: '🫑', en: 'Pepper', ar: 'فلفل' },
+    { e: '🍆', en: 'Eggplant', ar: 'باذنجان' }, { e: '🥬', en: 'Lettuce', ar: 'خس' },
+    { e: '🧄', en: 'Garlic', ar: 'ثوم' }, { e: '🫛', en: 'Peas', ar: 'بازلاء' },
+  ]},
+  { id: 'sea', emoji: '🐳', en: 'Sea animals', ar: 'حيوانات البحر', color: '#2E86DE', items: [
+    { e: '🐳', en: 'Whale', ar: 'حوت' }, { e: '🐬', en: 'Dolphin', ar: 'دلفين' },
+    { e: '🦈', en: 'Shark', ar: 'قرش' }, { e: '🐙', en: 'Octopus', ar: 'أخطبوط' },
+    { e: '🦀', en: 'Crab', ar: 'سلطعون' }, { e: '🐢', en: 'Sea turtle', ar: 'سلحفاة بحرية' },
+    { e: '🐠', en: 'Fish', ar: 'سمكة' }, { e: '🦑', en: 'Squid', ar: 'حبار' },
+    { e: '🪼', en: 'Jellyfish', ar: 'قنديل البحر' }, { e: '⭐', en: 'Starfish', ar: 'نجم البحر' },
+    { e: '🦭', en: 'Seal', ar: 'فقمة' }, { e: '🐧', en: 'Penguin', ar: 'بطريق' },
+  ]},
+  { id: 'bugs', emoji: '🐞', en: 'Birds & bugs', ar: 'طيور وحشرات', color: '#EB3B5A', items: [
+    { e: '🐞', en: 'Ladybug', ar: 'دعسوقة' }, { e: '🐝', en: 'Bee', ar: 'نحلة', sEn: 'Buzz!', sAr: 'زززز' },
+    { e: '🦋', en: 'Butterfly', ar: 'فراشة' }, { e: '🐜', en: 'Ant', ar: 'نملة' },
+    { e: '🐌', en: 'Snail', ar: 'حلزون' }, { e: '🐛', en: 'Caterpillar', ar: 'يرقة' },
+    { e: '🦉', en: 'Owl', ar: 'بومة', sEn: 'Hoo hoo!', sAr: 'هو هو' }, { e: '🦜', en: 'Parrot', ar: 'ببغاء' },
+    { e: '🦅', en: 'Eagle', ar: 'نسر' }, { e: '🦚', en: 'Peacock', ar: 'طاووس' },
+    { e: '🕊️', en: 'Dove', ar: 'حمامة', sEn: 'Coo coo!', sAr: 'كوكو' }, { e: '🦢', en: 'Swan', ar: 'بجعة' },
+  ]},
+  { id: 'weather', emoji: '⛅', en: 'Weather & nature', ar: 'الطقس والطبيعة', color: '#0FB9B1', items: [
+    { e: '☀️', en: 'Sunny', ar: 'مشمس' }, { e: '🌧️', en: 'Rain', ar: 'مطر' },
+    { e: '❄️', en: 'Snow', ar: 'ثلج' }, { e: '⛈️', en: 'Thunder', ar: 'رعد' },
+    { e: '🌬️', en: 'Wind', ar: 'رياح' }, { e: '☁️', en: 'Cloud', ar: 'غيمة' },
+    { e: '🌈', en: 'Rainbow', ar: 'قوس قزح' }, { e: '🌙', en: 'Moon', ar: 'قمر' },
+    { e: '⛰️', en: 'Mountain', ar: 'جبل' }, { e: '🏜️', en: 'Desert', ar: 'صحراء' },
+    { e: '🌊', en: 'Sea', ar: 'بحر' }, { e: '🌋', en: 'Volcano', ar: 'بركان' },
+  ]},
+  { id: 'home', emoji: '🛋️', en: 'My Home', ar: 'بيتي', color: '#8854D0', items: [
+    { e: '🛏️', en: 'Bed', ar: 'سرير' }, { e: '🪑', en: 'Chair', ar: 'كرسي' },
+    { e: '🛋️', en: 'Sofa', ar: 'أريكة' }, { e: '🚪', en: 'Door', ar: 'باب' },
+    { e: '🪟', en: 'Window', ar: 'نافذة' }, { e: '🛁', en: 'Bath', ar: 'حوض الاستحمام' },
+    { e: '🪥', en: 'Toothbrush', ar: 'فرشاة أسنان' }, { e: '🧼', en: 'Soap', ar: 'صابون' },
+    { e: '🍽️', en: 'Plate', ar: 'صحن' }, { e: '🥄', en: 'Spoon', ar: 'ملعقة' },
+    { e: '📺', en: 'Television', ar: 'تلفاز' }, { e: '💡', en: 'Lamp', ar: 'مصباح' },
+  ]},
+  { id: 'jobs', emoji: '👩‍⚕️', en: 'Jobs', ar: 'المهن', color: '#4B7BEC', items: [
+    { e: '🧑‍⚕️', en: 'Doctor', ar: 'طبيب' }, { e: '🧑‍🏫', en: 'Teacher', ar: 'معلم' },
+    { e: '🧑‍🚒', en: 'Firefighter', ar: 'رجل إطفاء' }, { e: '👮', en: 'Police officer', ar: 'شرطي' },
+    { e: '🧑‍🍳', en: 'Cook', ar: 'طباخ' }, { e: '🧑‍🌾', en: 'Farmer', ar: 'مزارع' },
+    { e: '🧑‍✈️', en: 'Pilot', ar: 'طيار' }, { e: '🧑‍🚀', en: 'Astronaut', ar: 'رائد فضاء' },
+    { e: '🧑‍🔧', en: 'Mechanic', ar: 'ميكانيكي' }, { e: '🧑‍🎨', en: 'Artist', ar: 'رسام' },
+    { e: '🧑‍🔬', en: 'Scientist', ar: 'عالم' }, { e: '👷', en: 'Builder', ar: 'بنّاء' },
+  ]},
+  { id: 'opposites', emoji: '⚖️', en: 'Opposites', ar: 'الأضداد', color: '#FF9F43', noQuiz: true, items: [
+    { e: '🐘 🐭', en: 'Big and small', ar: 'كبير وصغير' }, { e: '🔥 🧊', en: 'Hot and cold', ar: 'حار وبارد' },
+    { e: '☀️ 🌙', en: 'Day and night', ar: 'نهار وليل' }, { e: '🐢 🐇', en: 'Slow and fast', ar: 'بطيء وسريع' },
+    { e: '😊 😢', en: 'Happy and sad', ar: 'سعيد وحزين' }, { e: '⬆️ ⬇️', en: 'Up and down', ar: 'فوق وتحت' },
+    { e: '🦒 🐧', en: 'Tall and short', ar: 'طويل وقصير' }, { e: '🍽️ 🍲', en: 'Empty and full', ar: 'فارغ وممتلئ' },
+    { e: '🌑 💡', en: 'Dark and light', ar: 'مظلم ومضيء' }, { e: '🚪 🔒', en: 'Open and closed', ar: 'مفتوح ومغلق' },
+  ]},
+  { id: 'arabic', emoji: 'أ', en: 'Arabic letters', ar: 'الحروف العربية', color: '#10AC84', arOnly: true, noQuiz: true, items: [
     ['أ','ألف','أرنب','🐰'],['ب','باء','بطة','🦆'],['ت','تاء','تفاحة','🍎'],['ث','ثاء','ثعلب','🦊'],
     ['ج','جيم','جمل','🐪'],['ح','حاء','حصان','🐴'],['خ','خاء','خروف','🐑'],['د','دال','دب','🐻'],
     ['ذ','ذال','ذرة','🌽'],['ر','راء','ريشة','🪶'],['ز','زاي','زرافة','🦒'],['س','سين','سمكة','🐟'],
@@ -234,7 +321,7 @@ export const LEARN_TOPICS = [
     ['ق','قاف','قمر','🌙'],['ك','كاف','كرة','⚽'],['ل','لام','ليمون','🍋'],['م','ميم','موزة','🍌'],
     ['ن','نون','نحلة','🐝'],['ه','هاء','هدية','🎁'],['و','واو','وردة','🌸'],['ي','ياء','يد','✋'],
   ].map(([letter, name, word, e]) => ({ letter, e, ar: name + '، ' + word, word, en: '' })) },
-  { id: 'abc', emoji: 'A', en: 'English ABC', ar: 'الحروف الإنجليزية', color: '#4B7BEC', enOnly: true, items: [
+  { id: 'abc', emoji: 'A', en: 'English ABC', ar: 'الحروف الإنجليزية', color: '#4B7BEC', enOnly: true, noQuiz: true, items: [
     ['A','Apple','🍎'],['B','Ball','⚽'],['C','Cat','🐱'],['D','Dog','🐶'],['E','Elephant','🐘'],['F','Fish','🐟'],
     ['G','Grapes','🍇'],['H','House','🏠'],['I','Ice cream','🍦'],['J','Juice','🧃'],['K','Kite','🪁'],['L','Lion','🦁'],
     ['M','Moon','🌙'],['N','Nose','👃'],['O','Orange','🍊'],['P','Pear','🍐'],['Q','Queen','👸'],['R','Rabbit','🐰'],
@@ -260,3 +347,19 @@ export const DHIKR = [
 ];
 
 export const STICKERS = ['🦄','🐼','🦊','🐨','🐯','🐬','🦩','🐳','🦔','🐙','🌈','🍭','🎈','🚀','🌻','🧁','🏰','🦋','🐞','👑'];
+
+// ---- Daily duas (short, authentic, said by the voice; Quran verses are never read by the robot voice) ----
+export const DUAS = [
+  { e: '🍽️', t: 'Before eating', ar: 'بِسْمِ اللَّهِ', en: 'In the name of Allah.' },
+  { e: '😋', t: 'After eating', ar: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ', en: 'Praise be to Allah who fed me this and gave it to me.' },
+  { e: '😴', t: 'Before sleeping', ar: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا', en: 'In Your name, O Allah, I sleep and I wake.' },
+  { e: '🌅', t: 'Waking up', ar: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ', en: 'Praise be to Allah who woke us up.' },
+  { e: '👕', t: 'Getting dressed', ar: 'الْحَمْدُ لِلَّهِ الَّذِي كَسَانِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ', en: 'Praise be to Allah who gave me these clothes.' },
+  { e: '🏠', t: 'Coming home', ar: 'بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى رَبِّنَا تَوَكَّلْنَا', en: 'In the name of Allah we come in and go out, and we trust our Lord.' },
+  { e: '🚪', t: 'Leaving home', ar: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', en: 'In the name of Allah, I trust Allah.' },
+  { e: '🚽', t: 'Entering the toilet', ar: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ', en: 'O Allah, protect me from all bad things.' },
+  { e: '🧼', t: 'Leaving the toilet', ar: 'غُفْرَانَكَ', en: 'I ask for Your forgiveness.' },
+  { e: '🤧', t: 'Sneezing', ar: 'الْحَمْدُ لِلَّهِ', en: 'Praise be to Allah. (Others say: Yarhamuk Allah)' },
+  { e: '🌧️', t: 'When it rains', ar: 'اللَّهُمَّ صَيِّبًا نَافِعًا', en: 'O Allah, make it a helpful rain.' },
+  { e: '👪', t: 'For my parents', ar: 'اللَّهُمَّ احْفَظْ أَبِي وَأُمِّي', en: 'O Allah, protect my dad and my mom.' },
+];
