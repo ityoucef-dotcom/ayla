@@ -1,36 +1,85 @@
-// Talking + little sound effects. Uses the phone's own voices (works offline).
-// In the Android app (Capacitor) the WebView has no speechSynthesis, so we use the native TextToSpeech plugin.
+// Talking + little sound effects. Uses the device's own voices (works offline).
+// We always pick the most human-sounding voice the device has (Natural / Neural / Premium / Enhanced / Siri / Google
+// network voices) and keep pitch and speed natural — a raised pitch is what makes a voice sound like a robot.
+// Parents can choose another voice in the parent zone. In the Android app (Capacitor) the WebView has no
+// speechSynthesis, so we use the native TextToSpeech plugin and pick its best voice the same way.
 
 const native = () => window.Capacitor?.Plugins?.TextToSpeech;
 let voices = [];
+let nVoices = [];          // native (Android) voices
 let token = 0;
-let rate = 0.85;
+let rate = 0.9;
+let prefs = { ar: '', en: '' }; // chosen voice ids (voiceURI / name), per language
+const listeners = new Set();
 
 export function initVoice() {
   if ('speechSynthesis' in window) {
-    const loadV = () => { voices = speechSynthesis.getVoices() || []; };
+    const loadV = () => { const n0 = voices.length; voices = speechSynthesis.getVoices() || []; if (voices.length !== n0) listeners.forEach((f) => f()); };
     loadV();
     speechSynthesis.onvoiceschanged = loadV;
+    setTimeout(loadV, 700); // iOS sometimes fills the list late and never fires the event
+  }
+  const n = native();
+  if (n?.getSupportedVoices) {
+    n.getSupportedVoices().then((r) => { nVoices = r?.voices || []; listeners.forEach((f) => f()); }).catch(() => {});
   }
 }
+export function onVoices(f) { listeners.add(f); }
 export function setRate(r) { rate = r; }
+export function setVoicePrefs(p) { prefs = { ar: '', en: '', ...(p || {}) }; }
 
+const norm = (v) => (v.lang || '').replace('_', '-').toLowerCase();
+const vid = (v) => v.voiceURI || v.name;
+// novelty / very old voices that sound like robots
+const BAD = /eloquence|espeak|compact|novelty|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|grandma|grandpa|rocko|shelley|eddy|flo\b|reed|sandy|fred|junior|ralph|kathy/i;
+function score(v) {
+  const n = `${v.name} ${v.voiceURI || ''}`;
+  let s = 0;
+  if (/natural|neural/i.test(n)) s += 100;   // Edge / Windows natural voices: very human
+  if (/premium/i.test(n)) s += 90;            // iPhone premium voices
+  if (/enhanced/i.test(n)) s += 80;           // iPhone enhanced voices
+  if (/siri/i.test(n)) s += 70;
+  if (/network/i.test(n)) s += 60;            // Android Google network voices
+  if (/google/i.test(n)) s += 50;
+  if (/online/i.test(n)) s += 40;
+  if (BAD.test(n)) s -= 200;
+  if (v.default) s += 2;
+  return s;
+}
+function langOrder(lang) { return lang === 'ar' ? ['ar-sa', 'ar-ae', 'ar-eg', 'ar-xa', 'ar'] : ['en-us', 'en-gb', 'en-au', 'en-ca', 'en']; }
+function ranked(list, lang) {
+  const order = langOrder(lang);
+  return list
+    .map((v, i) => ({ v, i, li: order.findIndex((p) => norm(v).startsWith(p)) }))
+    .filter((x) => x.li >= 0)
+    .sort((a, b) => (score(b.v) - score(a.v)) || (a.li - b.li));
+}
 function pickVoice(lang) {
-  const prefs = lang === 'ar' ? ['ar-sa', 'ar-ae', 'ar-eg', 'ar'] : ['en-us', 'en-gb', 'en-au', 'en'];
-  const norm = (v) => (v.lang || '').replace('_', '-').toLowerCase();
-  for (const p of prefs) {
-    const list = voices.filter((v) => norm(v).startsWith(p));
-    if (list.length) {
-      // prefer nicer voices when the system offers several
-      return list.find((v) => /samantha|siri|google|natural|premium|enhanced|hoda|laila|maged|zariyah/i.test(v.name)) || list[0];
-    }
-  }
-  return null;
+  const r = ranked(voices, lang);
+  return (prefs[lang] && r.find((x) => vid(x.v) === prefs[lang])?.v) || r[0]?.v || null;
+}
+function pickNative(lang) {
+  const r = ranked(nVoices, lang);
+  const x = (prefs[lang] && r.find((y) => vid(y.v) === prefs[lang])) || r[0];
+  return x ? x.i : undefined;
+}
+
+// for the parent zone: the voices this device has for a language, best first
+export function listVoices(lang) {
+  const list = native() ? nVoices : voices;
+  const cur = native() ? nVoices[pickNative(lang)] : pickVoice(lang);
+  return ranked(list, lang).slice(0, 8).map(({ v }) => ({
+    id: vid(v), name: v.name.replace(/^Microsoft /, '').replace(/ - .*$/, ''), good: score(v) >= 40, on: cur ? vid(v) === vid(cur) : false,
+  }));
 }
 
 export function hasVoice(lang) {
-  if (native()) return true;
+  if (native()) return !nVoices.length || pickNative(lang) !== undefined;
   return !!pickVoice(lang);
+}
+export function goodVoice(lang) {
+  const v = native() ? nVoices[pickNative(lang)] : pickVoice(lang);
+  return !!v && score(v) >= 40;
 }
 
 function sayOne(text, lang, my, r = rate) {
@@ -39,17 +88,18 @@ function sayOne(text, lang, my, r = rate) {
     const tag = lang === 'ar' ? 'ar-SA' : 'en-US';
     const n = native();
     if (n) {
-      n.speak({ text, lang: tag, rate: Math.min(1, r + 0.05), pitch: 1.15, volume: 1, category: 'playback' })
+      const voice = pickNative(lang);
+      n.speak({ text, lang: tag, rate: Math.min(1, r + 0.05), pitch: 1.0, volume: 1, category: 'playback', ...(voice !== undefined ? { voice } : {}) })
         .then(resolve, resolve);
       return;
     }
     if (!('speechSynthesis' in window)) return resolve();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = tag;
     const v = pickVoice(lang);
+    u.lang = v?.lang || tag;
     if (v) u.voice = v;
     u.rate = r;
-    u.pitch = 1.15;
+    u.pitch = 1.0;
     let done = false;
     const fin = () => { if (!done) { done = true; resolve(); } };
     u.onend = fin; u.onerror = fin;

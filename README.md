@@ -18,13 +18,14 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   alphabet keyboard (+ a harakat row on the harakat/tanween levels, graded with the harakat). Rule levels are strict (no "almost"),
   and a mistake shows the rule again. "Fix my mistakes", streaks, stars; parents can open all levels.
 - **Illustrated scenes**: meadow (home/learn), night with lanterns & mosque (Islam), sea & balloons (games), space (Listen & Write).
-- **Videos (فيديو)**: 120+ hand-picked YouTube videos (Toyor Baby, Super Simple Songs, Omar & Hana, Zaky, Quran for kids…) in 12 categories (new: Stories & prophets, Science, Quran short surahs, School for 6–10: Arabic spelling lessons, phonics, times tables).
+- **Videos (فيديو)**: 190 hand-picked YouTube videos, each tagged for its age (a 2–5 child sees toddler songs and first words; a 6–10 child sees School, science (SciShow Kids…), prophet stories, skip counting and times tables, and no baby songs) (Toyor Baby, Super Simple Songs, Omar & Hana, Zaky, Quran for kids…) in 12 categories (new: Stories & prophets, Science, Quran short surahs, School for 6–10: Arabic spelling lessons, phonics, times tables).
   They play in a **locked player**: the child can't tap YouTube's logo, titles, suggestions or comments, and when a video ends the next one comes from *our* list.
 - **Learn (تعلّم)**: big picture cards that talk — animals (with sounds), food, colors, numbers 1–10, shapes, things, body parts, Arabic letters, English ABC.
 - **Islam (إسلامي)**: tap-to-hear words (Bismillah, Alhamdulillah, Assalamu alaikum…) with meaning, plus Quran/wudu/dua videos.
   The robot voice never reads Quran — only real reciters do.
 - **Play (العب)**: "Find it!" (voice asks, child taps — gets harder slowly), Bubbles (pop and hear the name), Pairs (memory).
 - **Stickers**: every 3 stars unlocks a sticker.
+- **Voice (v4.1)**: the app picks the most human voice on the device (Natural / Premium / Enhanced / Siri / Google voices, natural pitch); parents can choose the voice and get tips to install better ones.
 - **v4 additions**: a new home with big bouncing tiles, a time-of-day greeting and a **word of the day**;
   11 more Learn topics (vehicles with sounds, family, feelings, clothes, vegetables, sea, bugs, weather, home, jobs, opposites)
   with **▶ Show me all** and **🎯 Find it!** on every card set; **📖 Stories**: 8 picture stories read aloud (Bismillah with

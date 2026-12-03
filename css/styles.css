@@ -692,3 +692,8 @@ body[data-theme="sea"] { background: #bfeaff; }
   .hello { gap: 8px; margin-bottom: 12px; }
   .wotd { padding: 6px 12px 6px 8px; } .wotd .we { width: 46px; height: 46px; font-size: 34px; }
 }
+/* v4.1 voice chooser */
+.vseg { flex-wrap: wrap; }
+.vseg button { flex: 0 1 auto; font-size: 14px; }
+.vtips { margin-top: 10px; font-size: 14px; line-height: 1.5; }
+.vtips summary { cursor: pointer; font-weight: 700; }

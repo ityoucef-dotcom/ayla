@@ -1,7 +1,7 @@
-import { VIDEO_CATS, VIDEOS, LEARN_TOPICS, DHIKR, STICKERS, DUAS } from './data.js';
+import { VIDEO_CATS, VIDEOS, LEARN_TOPICS, DHIKR, STICKERS, DUAS, videoAge } from './data.js';
 import { createExtras } from './extras.js';
 import { load, save, today, parseYouTubeId, allowedSeconds, inBedtime, newProfile, touchStreak, AVATARS } from './store.js';
-import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz } from './voice.js';
+import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz, listVoices, setVoicePrefs, onVoices, goodVoice } from './voice.js';
 import { openPlayer, closePlayer, isPlayerOpen } from './player.js';
 import { createDictation } from './dictation.js';
 import { DICT_LEVELS } from './dictation-data.js';
@@ -178,9 +178,12 @@ const SCREENS = {
 
   videos() {
     const saved = savedList();
-    const cat = params.cat || (!navigator.onLine && saved.length ? 'saved' : 'animals');
+    // only the categories that have videos for this child (age + language); offline keeps them all
+    const cats = [...(saved.length ? [SAVED_CAT] : []), ...VIDEO_CATS.filter((c) => !c.islam && c.id !== 'islam' && (!c.big || P().age === 'big')
+      && (!navigator.onLine || videosFor(c.id).length))];
+    let cat = params.cat || (!navigator.onLine && saved.length ? 'saved' : 'animals');
+    if (!cats.some((c) => c.id === cat)) cat = cats[0]?.id || 'animals';
     const list = videosFor(cat);
-    const cats = [...(saved.length ? [SAVED_CAT] : []), ...VIDEO_CATS.filter((c) => !c.islam && c.id !== 'islam' && (!c.big || P().age === 'big'))];
     return `${topbar(label('Videos', 'فيديو'))}
       <nav class="chips" role="tablist">
         ${cats.map((c) => `
@@ -329,7 +332,14 @@ const SCREENS = {
         <h3>Language · اللغة</h3>
         <div class="seg" data-seg="lang">${[['ar', 'العربية'], ['both', 'Both · الاثنين'], ['en', 'English']].map(([v, t]) => `<button class="${pk.lang === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
         <div class="seg" data-seg="rate">${[[0.7, '🐢 Slow'], [0.85, '🙂 Normal'], [1, '🐇 Fast']].map(([v, t]) => `<button class="${pk.rate === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
-        <p class="muted">Arabic voice: ${hasVoice('ar') ? '✅ found' : '⚠️ not found on this device – add an Arabic voice in phone settings (Accessibility → Spoken content / Text-to-speech)'} · English voice: ${hasVoice('en') ? '✅' : '⚠️'}</p>
+        <h3>🔊 Voice · الصوت</h3>
+        ${['ar', 'en'].map((lg) => { const vs = listVoices(lg); return `<p class="muted">${lg === 'ar' ? 'Arabic voice · الصوت العربي' : 'English voice'}${vs.length && !goodVoice(lg) ? ' – ⚠️ only a robot-like voice on this device (see tips below)' : ''}</p>
+          <div class="seg vseg">${vs.length ? vs.map((v) => `<button class="${v.on ? 'on' : ''}" data-voice="${esc(v.id)}" data-vlang="${lg}">${v.good ? '⭐ ' : ''}${esc(v.name)}</button>`).join('') : `<span class="muted">⚠️ ${hasVoice(lg) ? 'phone voice' : 'no voice found'}</span>`}</div>`; }).join('')}
+        <details class="vtips"><summary>💡 How to get a more human voice · صوت أجمل</summary>
+          <p><b>iPhone / iPad:</b> Settings → Accessibility → Spoken Content → Voices → <b>Arabic</b> → download <b>Majed (Enhanced)</b> or <b>Laila</b>; <b>English</b> → download a <b>Premium</b> or <b>Siri</b> voice (e.g. Ava Premium, Siri Voice 4). Then close and reopen the app and pick it here (⭐ = human-like).</p>
+          <p><b>Android:</b> install / update <b>Speech Services by Google</b> from Play Store → phone Settings → Text-to-speech → Preferred engine: Google → ⚙️ → Install voice data → <b>العربية</b> and <b>English</b> → choose the voice marked with a network / high-quality icon.</p>
+          <p><b>Windows PC:</b> open the app link in <b>Microsoft Edge</b>: it has very natural voices (Zariyah, Hamed, Jenny, Aria…) marked ⭐ here.</p>
+        </details>
         <button class="pbtn" data-action="test-voice">🔊 Test voice</button>
       </div>
 
@@ -502,12 +512,16 @@ function wordOfDay() {
 
 // ---------- videos ----------
 const SAVED_CAT = { id: 'saved', emoji: '📥', en: 'Saved', ar: 'محفوظ', color: '#20b486' };
+const BUILTIN = new Set(VIDEOS.map((v) => v.id));
 function allVideos() { return [...VIDEOS, ...S.custom]; }
 function videosFor(cat) {
   if (cat === 'saved') return savedList(); // everything the parent saved on this device, always
   const lang = P().lang;
   const local = savedList().filter((v) => v.c === cat);
-  let list = [...local, ...allVideos().filter((v) => v.c === cat && !S.hidden.includes(v.id))];
+  const age = P().age === 'big' ? 'b' : 'l';
+  // built-in videos only for the child's age (2–5 or 6–10); videos a parent added are always shown
+  const fits = (v) => !BUILTIN.has(v.id) || [age, 'all'].includes(videoAge(v));
+  let list = [...local, ...allVideos().filter((v) => v.c === cat && !S.hidden.includes(v.id) && fits(v))];
   if (!navigator.onLine) list = [...local]; // no internet: only what is saved on the device
   if (lang === 'ar') list = list.filter((v) => v.l === 'ar');
   if (lang === 'en') list = list.filter((v) => v.l === 'en');
@@ -987,6 +1001,12 @@ function parentClick(t, d) {
     return;
   }
   if (d.action === 'add-child') { readParentInputs(); persist(); go('onboard'); return; }
+  if (d.voice) {
+    S.voice = { ...(S.voice || {}), [d.vlang]: d.voice };
+    setVoicePrefs(S.voice); persist(); render();
+    say(d.vlang === 'ar' ? [[`أهلاً يا ${pk?.nameAr || pk?.name || ''}، هذه قطة صغيرة جميلة`, 'ar']] : [[`Hello ${pk?.name || ''}, this is a lovely little cat`, 'en']], { rate: pk?.rate });
+    return;
+  }
   if (d.action === 'test-voice' && pk) {
     readParentInputs();
     say([[`أهلاً ${pk.nameAr || pk.name}، هذه قطة`, 'ar'], [`Hello ${pk.name}, this is a cat`, 'en']], { rate: pk.rate });
@@ -1165,7 +1185,9 @@ refreshSaved().then((l) => { if (l.length && ['videos', 'islam', 'parent'].inclu
 window.addEventListener('online', () => ['videos', 'islam'].includes(screen) && render());
 window.addEventListener('offline', () => ['videos', 'islam'].includes(screen) && render());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') stopVoice(); });
+setVoicePrefs(S.voice);
 initVoice();
+onVoices(() => { if (screen === 'parent') render(); });
 setRate(P().rate);
 persist();
 render();
