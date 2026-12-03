@@ -31,6 +31,11 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
 - **Parents (⚙️ hold 1.5 s → multiplication question or a 4-digit PIN)**: each child's settings and progress report; language (Arabic / English / both), voice speed, music-free mode,
   daily time limit with a gentle "time to rest" screen, bedtime lock, add your own YouTube links, hide any video, watch history.
 
+## Get the app
+- 🍎 **iPhone / iPad**: open https://ityoucef-dotcom.github.io/ayla/ in **Safari** → Share → **Add to Home Screen**.
+- 📱 **Android**: https://github.com/ityoucef-dotcom/ayla/releases/download/apps-latest/AylasWorld.apk
+- 💻 **Windows**: https://github.com/ityoucef-dotcom/ayla/releases/download/apps-latest/AylasWorld.exe
+
 ## Run on this PC
 ```
 py serve.py        # http://localhost:8780
@@ -41,5 +46,5 @@ py serve.py        # http://localhost:8780
   `js/voice.js` (speech + sound effects), `js/store.js` (settings on device), `js/data.js` (all videos and cards — edit here to add content),
   `js/dictation.js` + `js/dictation-data.js` (Listen & Write and its word lists), `js/scenes.js` (SVG backgrounds), `js/media.js` (saved videos in IndexedDB + offline pack).
 - `sw.js` offline cache — bump `VERSION` on each release.
-- `android-app/` Capacitor wrapper; `.github/workflows/android.yml` builds the APK on GitHub (no Android Studio needed).
+- `android-app/` Capacitor wrapper; `desktop-app/` Electron wrapper (Windows EXE); `.github/workflows/apps.yml` builds the APK and EXE on GitHub (no Android Studio needed).
 - `tools/make_icons.py` redraws the icons.
