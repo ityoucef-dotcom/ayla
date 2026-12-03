@@ -14,7 +14,11 @@ function createWindow() {
   });
   win.removeMenu();
   // the child can never leave the app: no new windows, no navigation to other sites
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // parents' ⬇️ button: open YouTube in the normal browser (where it can be downloaded); nothing else opens
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    try { if (/^(www\.|m\.)?youtube\.com$|^youtu\.be$/.test(new URL(url).host)) shell.openExternal(url); } catch { /* ignore */ }
+    return { action: 'deny' };
+  });
   win.webContents.on('will-navigate', (e, url) => {
     try { if (!ALLOWED.includes(new URL(url).host) && !url.startsWith('file:')) e.preventDefault(); } catch { e.preventDefault(); }
   });

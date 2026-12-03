@@ -429,6 +429,9 @@ const SCREENS = {
       </div>
 
       <div class="pcard"><h2>Videos · الفيديوهات <small>(${all.length - S.hidden.length} shown)</small></h2>
+        <p class="muted">⬇️ opens the video in the <b>YouTube app</b>, where you can tap <b>Download</b> to keep it on this phone
+          (needs YouTube Premium; free in some countries). YouTube does not allow other apps to download its videos.
+          To have a video inside Ayla's World with no internet, save your own file above (📥).</p>
         ${VIDEO_CATS.map((c) => {
           const vs = all.filter((v) => v.c === c.id);
           if (!vs.length) return '';
@@ -436,6 +439,7 @@ const SCREENS = {
             ${vs.map((v) => `<div class="vrow">
               <img src="https://i.ytimg.com/vi/${v.id}/default.jpg" alt="" loading="lazy">
               <span ${v.l === 'ar' ? 'dir="rtl"' : ''}>${esc(v.t)} <small>${v.l.toUpperCase()}${v.m ? '' : ' · 🎤'}</small></span>
+              <a class="pbtn tiny ytdl" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener" title="Open in YouTube to download" aria-label="Open in YouTube to download">⬇️</a>
               <label class="sw"><input type="checkbox" data-show="${v.id}" ${S.hidden.includes(v.id) ? '' : 'checked'}><i></i></label>
               ${S.custom.some((x) => x.id === v.id) ? `<button class="pbtn tiny" data-del="${v.id}">🗑</button>` : ''}
             </div>`).join('')}</details>`;

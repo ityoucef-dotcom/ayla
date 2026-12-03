@@ -697,3 +697,4 @@ body[data-theme="sea"] { background: #bfeaff; }
 .vseg button { flex: 0 1 auto; font-size: 14px; }
 .vtips { margin-top: 10px; font-size: 14px; line-height: 1.5; }
 .vtips summary { cursor: pointer; font-weight: 700; }
+.ytdl { text-decoration: none; flex: none; }
