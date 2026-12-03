@@ -330,7 +330,9 @@ export function createExtras(ctx) {
       opts = shuffle([...set]); answer = opts.indexOf(res);
       st.optHtml = (o) => `<span class="qnum">${d(o)}</span>`;
       askAr = `${a} ${sub ? 'ناقص' : 'زائد'} ${b} يساوي كم؟`; askEn = `${a} ${sub ? 'minus' : 'plus'} ${b} equals?`;
-    }
+      // spoken in small pieces so every piece has a recording: "5، زائد 3، يساوي كم؟"
+      st.spAr = `${a}، ${sub ? 'ناقص' : 'زائد'} ${b}، يساوي كم؟`; st.spEn = `${a}, ${sub ? 'minus' : 'plus'} ${b}, equals?`;
+    } else { st.spAr = st.spEn = null; }
     st.opts = opts; st.answer = answer; st.askAr = askAr; st.askEn = askEn;
     document.getElementById('qstage').innerHTML = stage;
     const box = document.getElementById('qopts');
@@ -345,7 +347,7 @@ export function createExtras(ctx) {
       speakPair(st.askAr, st.askEn);
       return;
     }
-    speakPair(st.askAr, st.askEn);
+    speakPair(st.spAr || st.askAr, st.spEn || st.askEn);
   }
   function choose(k, btn) {
     if (st.done) return;

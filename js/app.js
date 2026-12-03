@@ -1,7 +1,7 @@
 import { VIDEO_CATS, VIDEOS, LEARN_TOPICS, DHIKR, STICKERS, DUAS, videoAge } from './data.js';
 import { createExtras } from './extras.js';
 import { load, save, today, parseYouTubeId, allowedSeconds, inBedtime, newProfile, touchStreak, AVATARS } from './store.js';
-import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz, listVoices, setVoicePrefs, onVoices, goodVoice } from './voice.js';
+import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz, listVoices, setVoicePrefs, onVoices, goodVoice, setVoiceMode, hasRecordings } from './voice.js';
 import { openPlayer, closePlayer, isPlayerOpen } from './player.js';
 import { createDictation } from './dictation.js';
 import { DICT_LEVELS } from './dictation-data.js';
@@ -333,6 +333,8 @@ const SCREENS = {
         <div class="seg" data-seg="lang">${[['ar', 'العربية'], ['both', 'Both · الاثنين'], ['en', 'English']].map(([v, t]) => `<button class="${pk.lang === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
         <div class="seg" data-seg="rate">${[[0.7, '🐢 Slow'], [0.85, '🙂 Normal'], [1, '🐇 Fast']].map(([v, t]) => `<button class="${pk.rate === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
         <h3>🔊 Voice · الصوت</h3>
+        <div class="seg" data-seg="voiceMode">${[['rec', '🎙️ Human voice (recorded)'], ['device', '📱 Phone voice']].map(([v, t]) => `<button class="${(S.voiceMode || 'rec') === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
+        <p class="muted">${(S.voiceMode || 'rec') === 'rec' ? (hasRecordings() ? '✅ Every word and sentence is read by a natural recorded voice. The phone voice below is only used for names or words that have no recording.' : '⏳ Recordings not loaded yet (needs internet the first time).') : 'The phone voice reads everything. Tap a voice to hear it:'}</p>
         ${['ar', 'en'].map((lg) => { const vs = listVoices(lg); return `<p class="muted">${lg === 'ar' ? 'Arabic voice · الصوت العربي' : 'English voice'}${vs.length && !goodVoice(lg) ? ' – ⚠️ only a robot-like voice on this device (see tips below)' : ''}</p>
           <div class="seg vseg">${vs.length ? vs.map((v) => `<button class="${v.on ? 'on' : ''}" data-voice="${esc(v.id)}" data-vlang="${lg}">${v.good ? '⭐ ' : ''}${esc(v.name)}</button>`).join('') : `<span class="muted">⚠️ ${hasVoice(lg) ? 'phone voice' : 'no voice found'}</span>`}</div>`; }).join('')}
         <details class="vtips"><summary>💡 How to get a more human voice · صوت أجمل</summary>
@@ -985,6 +987,7 @@ function parentClick(t, d) {
     readParentInputs();
     const k = seg.dataset.seg;
     if (k === 'limit') S.limitMin = Number(d.val);
+    else if (k === 'voiceMode') { S.voiceMode = d.val; setVoiceMode(d.val); }
     else if (pk) {
       if (k === 'rate') pk.rate = Number(d.val);
       else pk[k] = d.val;
@@ -1004,12 +1007,12 @@ function parentClick(t, d) {
   if (d.voice) {
     S.voice = { ...(S.voice || {}), [d.vlang]: d.voice };
     setVoicePrefs(S.voice); persist(); render();
-    say(d.vlang === 'ar' ? [[`أهلاً يا ${pk?.nameAr || pk?.name || ''}، هذه قطة صغيرة جميلة`, 'ar']] : [[`Hello ${pk?.name || ''}, this is a lovely little cat`, 'en']], { rate: pk?.rate });
+    say(d.vlang === 'ar' ? [[`أهلاً يا ${pk?.nameAr || pk?.name || ''}، هذه قطة صغيرة جميلة`, 'ar']] : [[`Hello ${pk?.name || ''}, this is a lovely little cat`, 'en']], { rate: pk?.rate, device: true });
     return;
   }
   if (d.action === 'test-voice' && pk) {
     readParentInputs();
-    say([[`أهلاً ${pk.nameAr || pk.name}، هذه قطة`, 'ar'], [`Hello ${pk.name}, this is a cat`, 'en']], { rate: pk.rate });
+    say([[`أهلاً ${pk.nameAr || pk.name}، هذه قطة`, 'ar'], [`Hello ${pk.name}, this is a cat`, 'en']], { rate: pk.rate, device: S.voiceMode === 'device' });
     return;
   }
   if (d.action === 'bonus' && pk) { pk.usage.bonus = (pk.usage.bonus || 0) + 10; if (!S.limitMin) S.limitMin = 30; persist(); render(); return; }
@@ -1149,10 +1152,12 @@ async function offlinePack(btn) {
     './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
   const fonts = [...document.querySelectorAll('link[href*="fonts.googleapis"]')].map((l) => l.href);
   const pics = allVideos().map((v) => `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`);
+  let voices = [];
+  try { voices = (await (await fetch('./audio/index.json')).json()).map((k) => `./audio/${k}.mp3`); } catch { /* no recordings */ }
   btn.disabled = true;
   askPersist();
   try {
-    const n = await cacheEverything([...shell, ...fonts, ...pics], (k, all) => { msg.textContent = `⏳ ${k} / ${all}`; });
+    const n = await cacheEverything([...shell, './audio/index.json', ...fonts, ...pics, ...voices], (k, all) => { msg.textContent = `⏳ ${k} / ${all}`; });
     msg.textContent = `✅ Done – ${n} files stored. ${navigator.serviceWorker?.controller ? '' : 'Open the app once more from the Home Screen icon so offline mode switches on.'}`;
   } catch (err) { msg.textContent = '⚠️ ' + err.message; }
   btn.disabled = false;
@@ -1186,7 +1191,9 @@ window.addEventListener('online', () => ['videos', 'islam'].includes(screen) && 
 window.addEventListener('offline', () => ['videos', 'islam'].includes(screen) && render());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') stopVoice(); });
 setVoicePrefs(S.voice);
+setVoiceMode(S.voiceMode);
 initVoice();
+document.addEventListener('click', () => unlockAudio(), { capture: true });
 onVoices(() => { if (screen === 'parent') render(); });
 setRate(P().rate);
 persist();

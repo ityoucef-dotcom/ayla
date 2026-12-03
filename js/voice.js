@@ -108,26 +108,112 @@ function sayOne(text, lang, my, r = rate) {
   });
 }
 
+// ---------- recorded human voice ----------
+// Every sentence the app says is recorded once with a natural neural voice (tools/record.py) into audio/<key>.mp3.
+// A sentence is split into small pieces at . ! ? ، : so "5! Great job, Ayla!" = "5!" + "Great job, Ayla!".
+// If every piece has a recording we play them; otherwise the device voice reads the whole sentence.
+export const normText = (t) => String(t).replace(/\s+/g, ' ').trim();
+export function chunks(text) {
+  return normText(text).split(/(?<=[!?؟.،,:;])\s+/).filter((c) => /[\p{L}\p{N}]/u.test(c));
+}
+function h32(str, seed) {
+  let h = seed >>> 0;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(36);
+}
+export function clipKey(text, lang, slow = false) {
+  let t = normText(text);
+  if (lang === 'en') t = t.toLowerCase();
+  const s = `${lang}|${slow ? 1 : 0}|${t}`;
+  return `${lang}${slow ? 's' : ''}_${h32(s, 2166136261)}${h32(s, 3166136261)}`;
+}
+let clips = null;            // Set of recorded keys (audio/index.json)
+let mode = 'rec';            // 'rec' = recorded voice first, 'device' = always the device voice
+export const missing = new Set(); // pieces that had no recording (for testing)
+fetch(new URL('../audio/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((a) => { clips = new Set(a); }).catch(() => { clips = new Set(); });
+export function setVoiceMode(m) { mode = m === 'device' ? 'device' : 'rec'; }
+export function hasRecordings() { return !!clips?.size; }
+
+const player = typeof Audio !== 'undefined' ? new Audio() : null;
+if (player) { player.preload = 'auto'; try { player.preservesPitch = true; } catch { /* old browser */ } }
+function recordedPlan(text, lang, slow) {
+  if (mode !== 'rec' || !clips?.size) return null;
+  const plan = [];
+  for (const c of chunks(text)) {
+    let k = slow ? clipKey(c, lang, true) : null;
+    let stretch = 1;
+    if (!k || !clips.has(k)) { k = clipKey(c, lang); stretch = slow ? 0.75 : 1; }
+    if (!clips.has(k)) { missing.add(`${lang}|${normText(c)}`); return null; }
+    plan.push([k, stretch]);
+  }
+  return plan.length ? plan : null;
+}
+function playClip(key, speed, my) {
+  return new Promise((resolve) => {
+    if (my !== token || !player) return resolve(false);
+    let done = false;
+    const fin = (ok) => { if (!done) { done = true; clearTimeout(t); resolve(ok); } };
+    const t = setTimeout(() => fin(true), 30000);
+    player.onended = () => fin(true);
+    player.onerror = () => fin(false);
+    player.src = new URL(`../audio/${key}.mp3`, import.meta.url).href;
+    player.playbackRate = speed;
+    try { player.preservesPitch = true; } catch { /* */ }
+    const pr = player.play();
+    if (pr) pr.catch(() => fin(false));
+  });
+}
+
 // parts: [[text, 'ar'|'en'], ...] – spoken one after the other; a new call interrupts the old one
+// opts.rate – speed (0.5 = slow dictation); opts.device – use the device voice (parent zone voice test)
 export async function say(parts, opts = {}) {
   stopVoice();
   const my = ++token;
+  const r = opts.rate ?? rate;
+  const slow = r <= 0.6;
   for (const [text, lang] of parts) {
     if (my !== token) return;
-    await sayOne(text, lang, my, opts.rate ?? rate);
-    await new Promise((r) => setTimeout(r, 160));
+    const plan = opts.device ? null : recordedPlan(text, lang, slow);
+    let ok = !!plan;
+    if (plan) {
+      const speed = slow ? 1 : Math.min(1.25, Math.max(0.75, r / 0.85));
+      for (const [k, stretch] of plan) {
+        if (my !== token) return;
+        ok = await playClip(k, speed * stretch, my);
+        if (!ok) break;
+      }
+    }
+    if (!ok && my === token) await sayOne(text, lang, my, r);
+    await new Promise((res) => setTimeout(res, 160));
   }
 }
 
 export function stopVoice() {
   token++;
+  try { if (player && !player.paused) player.pause(); } catch { /* ignore */ }
   try { native()?.stop(); } catch { /* ignore */ }
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { /* ignore */ }
+}
+
+// iPhone only lets a page play sound after a tap: play a tiny silent sound on the first tap to unlock the player
+let unlocked = false;
+function unlockPlayer() {
+  if (unlocked || !player) return;
+  unlocked = true;
+  try {
+    const n = 800, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+    const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    player.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+    const pr = player.play(); if (pr) pr.catch(() => { unlocked = false; });
+  } catch { unlocked = false; }
 }
 
 // ---------- sound effects (generated, no files) ----------
 let ctx;
 export function unlockAudio() {
+  unlockPlayer();
   try {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') ctx.resume();

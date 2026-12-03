@@ -103,15 +103,21 @@ export async function askPersist() {
 export async function cacheEverything(urls, onProgress) {
   if (!('caches' in window)) throw new Error('This browser cannot store files for offline use.');
   const c = await caches.open('ayla-offline-pack');
-  let n = 0;
-  for (const u of urls) {
-    try {
-      const sameOrigin = new URL(u, location.href).origin === location.origin;
-      const res = await fetch(u, sameOrigin ? {} : { mode: 'no-cors' });
-      await c.put(u, res);
-    } catch { /* skip one failure */ }
-    onProgress?.(++n, urls.length);
-  }
+  let n = 0, i = 0;
+  const worker = async () => {
+    while (i < urls.length) {
+      const u = urls[i++];
+      try {
+        const sameOrigin = new URL(u, location.href).origin === location.origin;
+        if (!(sameOrigin && u.includes('/audio/') && await c.match(u))) { // recordings already stored are skipped
+          const res = await fetch(u, sameOrigin ? {} : { mode: 'no-cors' });
+          await c.put(u, res);
+        }
+      } catch { /* skip one failure */ }
+      onProgress?.(++n, urls.length);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
   return n;
 }
 

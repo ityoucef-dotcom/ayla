@@ -36,6 +36,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
+    def do_POST(self):  # dev only: tools/phrases.html saves the list of sentences to record
+        if self.path != "/__phrases" or self.client_address[0] not in ("127.0.0.1", "::1"):
+            self.send_error(403)
+            return
+        data = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        with open(os.path.join("tools", "phrases.json"), "wb") as f:
+            f.write(data)
+        self.send_response(204)
+        self.end_headers()
+
     def log_message(self, fmt, *args):  # keep the console quiet
         pass
 

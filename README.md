@@ -25,7 +25,7 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   The robot voice never reads Quran — only real reciters do.
 - **Play (العب)**: "Find it!" (voice asks, child taps — gets harder slowly), Bubbles (pop and hear the name), Pairs (memory).
 - **Stickers**: every 3 stars unlocks a sticker.
-- **Voice (v4.1)**: the app picks the most human voice on the device (Natural / Premium / Enhanced / Siri / Google voices, natural pitch); parents can choose the voice and get tips to install better ones.
+- **Human voice (v4.2)**: every word, sentence, story page and dua is pre-recorded with natural neural voices (Arabic: Zariyah, English: Jenny) in `audio/` (3,320 clips); names other than Ayla and anything new fall back to the best device voice. Parents can switch to the phone voice and choose it. To re-record after adding sentences: run `py serve.py`, open `/tools/phrases.html`, then `py tools/record.py` (needs `pip install edge-tts`; only new pieces are recorded).
 - **v4 additions**: a new home with big bouncing tiles, a time-of-day greeting and a **word of the day**;
   11 more Learn topics (vehicles with sounds, family, feelings, clothes, vegetables, sea, bugs, weather, home, jobs, opposites)
   with **▶ Show me all** and **🎯 Find it!** on every card set; **📖 Stories**: 8 picture stories read aloud (Bismillah with
