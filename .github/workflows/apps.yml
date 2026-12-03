@@ -6,7 +6,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: ['android-app/**', 'desktop-app/**', '.github/workflows/apps.yml', 'icons/icon-1024.png']
+    paths: ['android-app/**', 'desktop-app/**', '.github/workflows/apps.yml', 'icons/icon-1024.png', 'icons/icon-bg-1024.png']
 permissions:
   contents: write
 jobs:
@@ -29,7 +29,8 @@ jobs:
           mkdir -p assets
           cp ../icons/icon-1024.png assets/icon-only.png
           cp ../icons/icon-1024.png assets/icon-foreground.png
-          npx capacitor-assets generate --android --iconBackgroundColor '#8fd3ff' --splashBackgroundColor '#c9ecff'
+          cp ../icons/icon-bg-1024.png assets/icon-background.png
+          npx capacitor-assets generate --android --splashBackgroundColor '#c9ecff'
       - run: npx cap sync android
       - name: Build
         working-directory: android-app/android
