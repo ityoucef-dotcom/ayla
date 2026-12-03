@@ -25,6 +25,13 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   The robot voice never reads Quran — only real reciters do.
 - **Play (العب)**: "Find it!" (voice asks, child taps — gets harder slowly), Bubbles (pop and hear the name), Pairs (memory).
 - **Stickers**: every 3 stars unlocks a sticker.
+- **v4 additions**: a new home with big bouncing tiles, a time-of-day greeting and a **word of the day**;
+  11 more Learn topics (vehicles with sounds, family, feelings, clothes, vegetables, sea, bugs, weather, home, jobs, opposites)
+  with **▶ Show me all** and **🎯 Find it!** on every card set; **📖 Stories**: 8 picture stories read aloud (Bismillah with
+  the child's own name, sharing, kindness to animals, the lion and the mouse, tortoise and hare, the ant, the raindrop, good night);
+  **🎨 Draw**: colours, rainbow brush, stamps, eraser, colour-in pictures/letters/numbers, save as a picture;
+  **🎵 Music**: xylophone, 4 play-along songs, drums; new games **Count**, **Who says?**, **Shadows** and **Math** (6–10);
+  **🤲 My daily duas**: 12 everyday duas with tashkeel in the Islam corner.
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.
