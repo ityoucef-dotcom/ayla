@@ -1,12 +1,12 @@
 // Offline shell for Ayla's World. Bump VERSION on every release.
-const VERSION = 'ayla-v5.0.0';
+const VERSION = 'ayla-v5.1.0';
 const MEDIA = 'ayla-media-cache';   // video pictures (kept across versions)
 const PACK = 'ayla-offline-pack';   // filled by "Make the app work offline" in the parent zone (kept)
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/styles.css',
   './js/app.js', './js/data.js', './js/store.js', './js/voice.js', './js/player.js', './js/media.js',
   './js/dictation.js', './js/dictation-data.js', './js/scenes.js', './js/extras.js', './js/stories-data.js',
-  './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js',
+  './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js', './js/islam-data.js', './js/gallery.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './privacy.html',
   './fonts/fonts.css', './fonts/baloo-2-latin.woff2', './fonts/baloo-2-latin-ext.woff2', './fonts/baloo-bhaijaan-2-arabic.woff2', './fonts/baloo-bhaijaan-2-latin.woff2', './fonts/baloo-bhaijaan-2-latin-ext.woff2',
 ];

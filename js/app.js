@@ -8,8 +8,9 @@ import { createDictation } from './dictation.js';
 import { DICT_LEVELS } from './dictation-data.js';
 import { setScene } from './scenes.js';
 import * as GR from './growth.js';
-import { createSchool } from './school.js';
 import { WOTD } from './wotd-data.js';
+import { ADAB, TASBIH, TASBIH_GOALS } from './islam-data.js';
+import { removeKidPics } from './gallery.js';
 import { refresh as refreshSaved, savedList, saveBlob, saveFromUrl, removeSaved, storageInfo, askPersist, cacheEverything, fmtSize } from './media.js';
 
 const S = load();
@@ -120,7 +121,12 @@ function render() {
   AFTER[screen]?.();
 }
 function go(name, p = {}) {
+  if (SCHOOL_SCREENS.includes(name) && !school) {
+    loadSchool().then(() => go(name, p), () => toast(`📶 ${label('Please connect to the internet once', 'اتصل بالإنترنت مرة واحدة')}`));
+    return;
+  }
   stopGames();
+  tas = { n: 0 };
   document.querySelector('.sheet')?.remove();
   screen = name; params = p;
   render();
@@ -165,10 +171,19 @@ const dict = createDictation({
   },
 });
 
-const school = createSchool({
-  P, esc, label, topbar, say, sfx: { ...sfx, oops: () => oops() }, buzz, confetti, go, track, wantAr, wantEn, uiAr,
-  persist, addStar: () => addStar(true), render: () => render(),
-});
+// The Study corner (8–12) is only downloaded and started the first time a child opens it:
+// younger children never pay for its code and lessons.
+const SCHOOL_SCREENS = ['study', 'sread', 'spass', 'sseerah', 'schap', 'squiz'];
+let school = null, schoolLoading = null;
+function loadSchool() {
+  return schoolLoading || (schoolLoading = import('./school.js').then(({ createSchool }) => {
+    school = createSchool({
+      P, esc, label, topbar, say, sfx: { ...sfx, oops: () => oops() }, buzz, confetti, go, track, wantAr, wantEn, uiAr,
+      persist, addStar: () => addStar(true), render: () => render(),
+    });
+    Object.assign(SCREENS, school.screens);
+  }).catch((e) => { schoolLoading = null; throw e; }));
+}
 
 const extras = createExtras({
   track, gameRight, tier: () => tier(),
@@ -313,6 +328,13 @@ const SCREENS = {
         ${DHIKR.map((d, k) => `<button class="dcard" data-dhikr="${k}"><span class="de">${d.e}</span>
           <b lang="ar">${esc(d.ar)}</b>${wantEn() ? `<small>${esc(d.tr)}</small>` : ''}</button>`).join('')}
       </section>
+      <button class="jcont tasgo clay" data-go="tasbih" style="--c:#10ac84" data-say-ar="التسبيح" data-say-en="Tasbih">
+        <span class="je">📿</span>${label('Tasbih counter', 'عدّاد التسبيح')}</button>
+      <h2 class="sect">🌷 ${label('My good manners', 'آدابي')}</h2>
+      <section class="adab">
+        ${ADAB.map((x, k) => `<button class="adabc clay" data-adab="${k}"><span class="de">${x.e}</span>
+          ${label(x.tEn, x.tAr, 'tiny')}</button>`).join('')}
+      </section>
       <h2 class="sect">🤲 ${label('My daily duas', 'أدعيتي اليومية')}</h2>
       <section class="duas">
         ${DUAS.map((x, k) => `<button class="duac" data-dua="${k}"><span class="de">${x.e}</span>
@@ -322,6 +344,24 @@ const SCREENS = {
       ${quran.length ? `<h2 class="sect">📗 ${label('Quran', 'القرآن الكريم')}</h2>${videoGrid(quran, 'quran')}` : ''}
       <h2 class="sect">${label('Videos', 'فيديو')}</h2>
       ${videoGrid(list, 'islam')}`;
+  },
+
+  tasbih() {
+    const k = params.tk || 0, x = TASBIH[k];
+    const goal = P().tasbihGoal || 10;
+    const R = 120, dots = Array.from({ length: goal }, (_, i) => {
+      const a = (i / goal) * Math.PI * 2 - Math.PI / 2;
+      return `<circle cx="${(150 + R * Math.cos(a)).toFixed(1)}" cy="${(150 + R * Math.sin(a)).toFixed(1)}" r="${goal > 20 ? 7 : 11}"/>`;
+    }).join('');
+    return `${topbar(label('Tasbih', 'التسبيح'), 'islam')}
+      <nav class="chips tchips">${TASBIH.map((t, i) => `<button class="chip ${i === k ? 'on' : ''}" style="--c:${t.c}" data-tk="${i}">
+        <b lang="ar" dir="rtl">${t.ar}</b>${wantEn() ? `<small>${t.tr}</small>` : ''}</button>`).join('')}</nav>
+      <div class="tgoals">${TASBIH_GOALS.map((n) => `<button class="pill ${n === goal ? 'go' : ''}" data-tgoal="${n}">× <bdi>${n}</bdi></button>`).join('')}</div>
+      <button class="tbead" data-action="tasbih" style="--c:${x.c}" aria-label="${x.tr}">
+        <svg viewBox="0 0 300 300" class="tring" aria-hidden="true">${dots}</svg>
+        <span class="tin"><span class="tcount">0</span><b lang="ar" dir="rtl">${x.ar}</b>${wantEn() ? `<small>${x.tr}</small>` : ''}</span>
+      </button>
+      <p class="tnote">${label('Tap the circle each time you say it', 'اضغط على الدائرة كلما قلتها')}</p>`;
   },
 
   play() {
@@ -392,7 +432,6 @@ const SCREENS = {
 
   ...dict.screens,
   ...extras.screens,
-  ...school.screens,
 
   parent() {
     const pk = S.profiles.find((p) => p.id === params.pk) || S.profiles.find((p) => p.id === S.current) || S.profiles[0];
@@ -758,7 +797,7 @@ function skillName(k) {
   return {
     find: () => `Find it – ${topic(b)}`, dict: () => `${lang(b)} spelling`, review: () => `${lang(b)} spelling review`,
     gram: () => `${lang(b)} grammar`, count: () => 'Counting', sounds: () => 'Animal & vehicle sounds', shadow: () => 'Shapes & shadows',
-    math: () => 'Math', frac: () => 'Fractions', read: () => `Reading (${lang(b)})`, seerah: () => 'Seerah',
+    math: () => 'Math', frac: () => 'Fractions', read: () => `Reading (${lang(b)})`, seerah: () => 'Seerah', story: () => 'Story questions',
   }[a]?.() || k;
 }
 function weeklyCard(pk) {
@@ -947,6 +986,29 @@ function bumpCounter(n) {
   pill.classList.add('bump'); el.classList.add('roll');
 }
 
+// ---------- tasbih counter ----------
+// Each tap lights one bead and updates the number in place (no re-render). A full circle earns one star
+// per dhikr per day; after that the circle simply starts again.
+let tas = { n: 0 };
+function tasbihTap(btn) {
+  const k = params.tk || 0, x = TASBIH[k], goal = P().tasbihGoal || 10;
+  tas.n++;
+  const lit = ((tas.n - 1) % goal) + 1;
+  btn.querySelector('.tcount').textContent = tas.n;
+  btn.querySelectorAll('.tring circle').forEach((c, i) => c.classList.toggle('on', i < lit));
+  btn.classList.remove('tpulse'); void btn.offsetWidth; btn.classList.add('tpulse');
+  buzz(12);
+  if (lit < goal) { say([[x.ar, 'ar']]); return; }
+  const p = P(), day = today();
+  if (!p.tasbih || p.tasbih.date !== day) p.tasbih = { date: day, done: [] };
+  const first = !p.tasbih.done.includes(k);
+  if (first) { p.tasbih.done.push(k); if (real()) { const b = GR.lesson(p, 'dua'); persist(); celebrate(b); } addStar(); }
+  if (!calm()) confetti(first ? 22 : 10);
+  sfx.win();
+  speakPair(`${x.ar}. ${g('أحسنتِ', 'أحسنتَ')}!`, `${x.tr}. Well done!`);
+  setTimeout(() => { if (screen === 'tasbih') btn.querySelectorAll('.tring circle').forEach((c) => c.classList.remove('on')); }, 1400);
+}
+
 // small note at the top of the screen (5-minute warning)
 function toast(html, ms = 4500) {
   document.querySelector('.ntoast')?.remove();
@@ -985,12 +1047,14 @@ function videoGrid(list, cat) {
   if (!list.length) {
     return `<div class="empty">${mascot('wow', 90)}<p>${label('No videos here yet', 'لا توجد فيديوهات هنا')}</p></div>`;
   }
+  const seen = new Set(P().log.map((l) => l.id));
   return `<section class="vgrid">
-    ${list.map((v, k) => `<button class="vcard ${v.local ? 'local' : ''}" data-play="${k}" data-cat="${cat}">
+    ${list.map((v, k) => `<button class="vcard ${v.local ? 'local' : ''} ${seen.has(v.id) ? 'seen' : ''}" data-play="${k}" data-cat="${cat}">
       ${v.local ? (v.thumb ? `<img src="${v.thumb}" alt="">` : `<span class="vaudio">🎵<small ${v.l === 'ar' ? 'dir="rtl"' : ''}>${esc(v.t)}</small></span>`)
         : `<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy">`}
       <span class="vplay">▶</span>
       <span class="vflag">${v.local ? '📥' : v.l === 'ar' ? 'ع' : 'EN'}</span>
+      ${seen.has(v.id) ? '<span class="vseen" aria-label="watched">✓</span>' : ''}
     </button>`).join('')}
   </section>`;
 }
@@ -1000,6 +1064,7 @@ function offlineNote() {
     ? label('No internet – here are your saved videos', 'لا يوجد إنترنت – هذه فيديوهاتك المحفوظة')
     : label('Videos need internet', 'الفيديوهات تحتاج إنترنت')}</div>`;
 }
+const VIDEO_STARS_A_DAY = 3;
 function playFrom(cat, index) {
   const list = videosFor(cat);
   if (!list.length) return;
@@ -1015,6 +1080,14 @@ function playHooks() {
       p.log.unshift({ id: v.id, t: v.t, at: Date.now() });
       p.log = p.log.slice(0, 50);
       persist();
+    },
+    // watching to the end earns a star – once per video a day, and at most 3 a day, so stars stay about learning
+    onEnded(v) {
+      const p = P();
+      if (!v || !real()) return;
+      if (!p.vstars || p.vstars.date !== today()) p.vstars = { date: today(), ids: [] };
+      if (p.vstars.ids.length >= VIDEO_STARS_A_DAY || p.vstars.ids.includes(v.id)) return;
+      p.vstars.ids.push(v.id); persist(); addStar(true);
     },
     shouldStop: () => restDue() ? (restPending = true) : false,
     onClose() { if (restPending) goRest(); },
@@ -1407,7 +1480,7 @@ document.addEventListener('click', (e) => {
   if (screen === 'parent') return parentClick(t, d);
   if (dict.onClick(t, d)) return;
   if (extras.onClick(t, d)) return;
-  if (school.onClick(t, d)) return;
+  if (school?.onClick(t, d)) return;
   sfx.tap();
   if (d.action === 'card-auto') { cardAuto = !cardAuto; if (!cardAuto) { stopVoice(); cardTok++; } render(); return; }
   if (d.action === 'card-quiz') { const tp = params.topic; go('find', { ftopic: tp, back: tp }); return; }
@@ -1448,6 +1521,15 @@ document.addEventListener('click', (e) => {
     sayCard();
     return;
   }
+  if (d.adab) {
+    const x = ADAB[Number(d.adab)];
+    t.classList.remove('wobble'); void t.offsetWidth; t.classList.add('wobble');
+    speakPair(`${x.tAr}. ${x.ar}`, `${x.tEn}. ${x.en}`);
+    return;
+  }
+  if (d.tk !== undefined) { params.tk = Number(d.tk); tas = { n: 0 }; render(); say([[TASBIH[params.tk].ar, 'ar']]); return; }
+  if (d.tgoal) { if (real()) { P().tasbihGoal = Number(d.tgoal); persist(); } else GUEST.tasbihGoal = Number(d.tgoal); tas = { n: 0 }; render(); return; }
+  if (d.action === 'tasbih') return tasbihTap(t);
   if (d.dhikr) {
     const x = DHIKR[Number(d.dhikr)];
     t.classList.remove('wobble'); void t.offsetWidth; t.classList.add('wobble');
@@ -1558,6 +1640,7 @@ function parentClick(t, d) {
   if (d.action === 'delete-child' && pk) {
     if (confirm(`Delete ${pk.name} and all of their progress? This cannot be undone.`)) {
       S.profiles = S.profiles.filter((p) => p.id !== pk.id);
+      removeKidPics(pk.id).catch(() => {});
       if (S.current === pk.id) S.current = S.profiles[0]?.id || null;
       params.pk = S.current;
       persist(); render();
@@ -1681,7 +1764,7 @@ async function offlinePack(btn) {
   const msg = document.getElementById('packMsg');
   const shell = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './js/app.js', './js/data.js', './js/store.js',
     './js/voice.js', './js/player.js', './js/media.js', './js/dictation.js', './js/dictation-data.js', './js/scenes.js', './js/extras.js', './js/stories-data.js',
-    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js',
+    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js', './js/islam-data.js', './js/gallery.js',
     './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './privacy.html'];
   const fonts = ['./fonts/fonts.css', './fonts/baloo-2-latin.woff2', './fonts/baloo-2-latin-ext.woff2', './fonts/baloo-bhaijaan-2-arabic.woff2', './fonts/baloo-bhaijaan-2-latin.woff2', './fonts/baloo-bhaijaan-2-latin-ext.woff2'];
   const pics = allVideos().map((v) => `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`);

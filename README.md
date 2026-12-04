@@ -62,6 +62,13 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   (`js/wotd-data.js`, 118 words) and a **bonus star once a day**. A star now flies to the counter and the number
   rolls up. **Hold ⚙️ on home** → quick settings: sound effects on/off, say button names aloud on/off, the child's
   name and animal, today's screen time with − / +, and a gentle **"5 more minutes"** warning (on by default).
+- **v5.1 richer sections**: **Islam** → 12 everyday manners cards (آدابي: salam, eating, smiling, sneezing, parents,
+  asking first, kindness to animals, sharing, telling the truth…) and a **📿 tasbih counter** (5 dhikr, ×3 / ×10 / ×33,
+  beads light up; a full circle gives one star per dhikr a day). **Stories** → 3 new value stories (honesty, salam,
+  helping at home), and after "The end" every story asks a picture question with a bonus star. **Videos** → a ✓ on
+  watched videos, and a star for watching one to the end (once per video, at most 3 a day). **Draw** → ↶ undo
+  (15 steps, clear can be undone) and **📒 My drawings**, a gallery kept on the device (IndexedDB, 30 per child).
+  The Study corner's code loads only when an 8–12 child opens it.
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.

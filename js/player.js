@@ -126,6 +126,7 @@ function onState(e) {
   if (e.data === YT.PlayerState.ENDED) ended();
 }
 function ended() {
+  hooks.onEnded?.(list[idx]);
   if (hooks.shouldStop?.()) { closePlayer(); return; }
   // for the youngest, a video never rolls into the next one: they choose "again" or "go home"
   if (hooks.askAtEnd?.()) { showEndChoice(); return; }
