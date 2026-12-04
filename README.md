@@ -39,6 +39,14 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   asks a harder question when there is a 6–10 child, and the parent zone asks for a PIN in that case. **Calm mode** (no confetti, no bouncing,
   softer sounds; also automatic with the device's "Reduce motion"). Fonts are now inside the app (no request to Google), a Content-Security-Policy
   allows only the app and YouTube, a privacy notice (`privacy.html`) and "Clear watch history".
+- **v4.4 age groups & two languages done properly**: the child's age (2–12) picks one of three home screens –
+  **2–4** six giant picture tiles with no words to read, no score, bigger buttons, and a video ends with 🔁 *again* or 🏠 *home*
+  (never rolls into the next one); **5–7** the familiar home with Listen & Write and stars; **8–12** a compact home with
+  **Continue** (the last section opened). The age moves up by itself each year; parents can pin an age group by hand.
+  Language is now *what is learned* plus *which comes first*: Arabic only, Arabic + English, English + Arabic, English only.
+  The first language is shown big, spoken first and sets the direction (Arabic-first = right-to-left); each line keeps its own
+  direction and names are isolated so punctuation stays put; the back arrow mirrors, video controls don't.
+  Number cards can show 1 2 3, ١ ٢ ٣ or both.
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.

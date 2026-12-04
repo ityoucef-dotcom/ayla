@@ -22,6 +22,30 @@ const GLOBAL_DEFAULTS = {
 // recommended daily screen time by age group (WHO / American Academy of Pediatrics: about 1 hour for ages 2–5)
 export const LIMIT_FOR_AGE = { little: 60, big: 120 };
 
+// ---------- age groups (v4.4) ----------
+// Each child has a birth year (from "how old are you?"). From it comes:
+//  - the age group that shapes the screens: tiny 2–4 (big pictures, no text, no score), early 5–7, junior 8–12;
+//  - the content age used to pick videos and lessons: 'little' (2–5) or 'big' (6+).
+// A parent can pin the age group by hand (tier other than 'auto').
+export const TIERS = {
+  tiny: { en: 'Tiny explorers', ar: 'المستكشف الصغير', years: '2–4', e: '🧸' },
+  early: { en: 'Early readers', ar: 'القارئ الصغير', years: '5–7', e: '🎒' },
+  junior: { en: 'Junior scholars', ar: 'العالِم الصغير', years: '8–12', e: '🎓' },
+};
+export const AGES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export const thisYear = () => new Date().getFullYear();
+export function yearsOld(p) { return p?.birthYear ? Math.max(1, thisYear() - p.birthYear) : null; }
+export function tierOf(p) {
+  if (p?.tier && p.tier !== 'auto' && TIERS[p.tier]) return p.tier;
+  const y = yearsOld(p);
+  if (y == null) return p?.age === 'big' ? 'early' : 'tiny';
+  return y <= 4 ? 'tiny' : y <= 7 ? 'early' : 'junior';
+}
+export const ageFromYears = (y) => (y <= 5 ? 'little' : 'big');
+// how the child sees languages: lang = what is taught/spoken (ar | en | both), uiLang = the main one, which also sets the direction
+export const LANG_MODES = { ar: ['ar', 'ar'], arEn: ['both', 'ar'], enAr: ['both', 'en'], en: ['en', 'en'] };
+export const langModeOf = (p) => (p.lang === 'both' ? (p.uiLang === 'en' ? 'enAr' : 'arEn') : p.lang);
+
 export const AVATARS = ['🐰', '🦁', '🐼', '🦊', '🐱', '🐻', '🦄', '🐸', '🐧', '🐯', '🐨', '🐵'];
 
 export function newProfile(data = {}) {
@@ -29,7 +53,11 @@ export function newProfile(data = {}) {
     limitMin: LIMIT_FOR_AGE[data.age] ?? LIMIT_FOR_AGE.little, // minutes a day for this child, 0 = no limit
     id: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name: '', nameAr: '', avatar: '🐰', gender: 'girl', age: 'little', // little = 2–5, big = 6–10
-    lang: 'both', rate: 0.85,
+    lang: 'both', uiLang: data.lang === 'en' ? 'en' : 'ar', rate: 0.85,
+    birthYear: null,   // set from the age the parent picks
+    tier: 'auto',      // 'auto' = from the age; or tiny / early / junior chosen by the parent
+    digits: 'both',    // number cards: 'western' (1 2 3), 'arabic' (١ ٢ ٣) or 'both'
+    last: null,        // the last section opened (for "Continue" on the 8–12 home)
     stars: 0,
     usage: { date: today(), seconds: 0, bonus: 0 },
     log: [],
@@ -48,6 +76,8 @@ function fixProfile(p) {
   out.usage = { ...base.usage, ...(p.usage || {}) };
   if (out.usage.date !== today()) out.usage = { date: today(), seconds: 0, bonus: 0 };
   out.streak = { ...base.streak, ...(p.streak || {}) };
+  if (!p.uiLang) out.uiLang = out.lang === 'en' ? 'en' : 'ar';
+  if (out.birthYear) out.age = ageFromYears(yearsOld(out));
   const d = p.dict || {};
   out.dict = {
     ...base.dict, ...d,

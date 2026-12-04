@@ -1,6 +1,7 @@
 import { VIDEO_CATS, VIDEOS, LEARN_TOPICS, DHIKR, STICKERS, DUAS, videoAge } from './data.js';
 import { createExtras } from './extras.js';
-import { load, save, today, parseYouTubeId, allowedSeconds, fmtMin, inBedtime, newProfile, touchStreak, AVATARS, LIMIT_FOR_AGE } from './store.js';
+import { load, save, today, parseYouTubeId, allowedSeconds, fmtMin, inBedtime, newProfile, touchStreak, AVATARS, LIMIT_FOR_AGE,
+  TIERS, AGES, thisYear, yearsOld, tierOf, ageFromYears, LANG_MODES, langModeOf } from './store.js';
 import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz, listVoices, setVoicePrefs, onVoices, goodVoice, setVoiceMode, hasRecordings, setSfxVolume } from './voice.js';
 import { openPlayer, closePlayer, isPlayerOpen } from './player.js';
 import { createDictation } from './dictation.js';
@@ -22,25 +23,42 @@ const kid = () => P().nameAr || nameEn();
 const nameEn = () => { const n = P().name || ''; return n ? n[0].toUpperCase() + n.slice(1) : ''; };
 const g = (fem, masc) => (P().gender === 'boy' ? masc : fem); // Arabic speaks to a girl or a boy differently
 
+// ---------- age group ----------
+const tier = () => tierOf(P()); // 'tiny' 2–4 | 'early' 5–7 | 'junior' 8–12
+
 // ---------- language helpers ----------
+// lang = which languages the child learns (ar | en | both); uiLang = the main one: it comes first, and sets the direction
 const wantAr = () => P().lang !== 'en';
 const wantEn = () => P().lang !== 'ar';
+const uiAr = () => (P().lang === 'both' ? P().uiLang !== 'en' : P().lang !== 'en');
 function speakPair(ar, en) {
   const parts = [];
   if (wantAr() && ar) parts.push([ar, 'ar']);
   if (wantEn() && en) parts.push([en, 'en']);
   if (!parts.length) parts.push(ar ? [ar, 'ar'] : [en, 'en']);
+  if (!uiAr()) parts.reverse(); // English-first children hear English first
   return say(parts);
+}
+// a Latin name inside an Arabic sentence (or the other way round) is isolated, so its letters and the punctuation stay in place
+function iso(html) {
+  const names = [...new Set([P().nameAr, P().name, nameEn()].filter((n) => n && n.length > 1).map(esc))].sort((a, b) => b.length - a.length);
+  if (!names.length) return html;
+  const re = new RegExp(names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+  return html.replace(re, (m) => `<bdi>${m}</bdi>`);
 }
 function label(en, ar, cls = '') {
   const l = P().lang;
-  if (l === 'ar') return `<span class="lbl ${cls}"><b lang="ar">${esc(ar)}</b></span>`;
-  if (l === 'en') return `<span class="lbl ${cls}"><b>${esc(en)}</b></span>`;
-  return `<span class="lbl ${cls}"><b lang="ar">${esc(ar)}</b><small>${esc(en)}</small></span>`;
+  // each line carries its own direction, so "Good evening, Ayla!" keeps its "!" at the end inside an Arabic page, and the other way round
+  const A = (tag) => `<${tag} lang="ar" dir="rtl">${iso(esc(ar))}</${tag}>`, E = (tag) => `<${tag} lang="en" dir="ltr">${iso(esc(en))}</${tag}>`;
+  if (l === 'ar') return `<span class="lbl ${cls}">${A('b')}</span>`;
+  if (l === 'en') return `<span class="lbl ${cls}">${E('b')}</span>`;
+  return `<span class="lbl ${cls}">${uiAr() ? A('b') + E('small') : E('b') + A('small')}</span>`;
 }
 function applyDir() {
-  document.documentElement.dir = P().lang === 'ar' ? 'rtl' : 'ltr';
-  document.documentElement.lang = P().lang === 'en' ? 'en' : 'ar';
+  // the parent zone is written English-first for grown-ups, so it always reads left-to-right
+  const rtl = screen !== 'parent' && uiAr();
+  document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+  document.documentElement.lang = rtl ? 'ar' : 'en';
 }
 
 // ---------- mascot ----------
@@ -64,14 +82,18 @@ function mascot(mood = 'happy', size = 120) {
 }
 
 // ---------- frame ----------
+// one arrow shape, turned around by CSS in right-to-left layouts ([dir="rtl"] .barrow)
+const BACK_ARROW = `<svg class="barrow" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" fill="none" stroke="#3b2a4a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function topbar(title = '', back = 'home') {
   const left = screen === 'home'
     ? `<button class="iconbtn lock" data-hold="parent" aria-label="Parents (hold)">⚙️</button>
        <button class="iconbtn me" data-go="start" aria-label="Change child">${P().avatar}</button>`
-    : `<button class="iconbtn back" data-go="${back}" aria-label="Back">${P().lang === 'ar' ? '➡️' : '⬅️'}</button>`;
+    : `<button class="iconbtn back" data-go="${back}" aria-label="Back">${BACK_ARROW}</button>`;
+  // 2–4 year-olds see no score: rewards are instant (sound, confetti, stickers), never a number to chase
+  const stars = tier() === 'tiny' ? '<span class="stars-space"></span>' : `<button class="stars" data-go="stickers" aria-label="Stars">⭐ <b>${P().stars}</b></button>`;
   return `<header class="topbar">${left}
     <div class="title">${title}</div>
-    <button class="stars" data-go="stickers" aria-label="Stars">⭐ <b>${P().stars}</b></button>
+    ${stars}
   </header>`;
 }
 
@@ -85,6 +107,8 @@ function applyCalm() {
 function render() {
   applyDir();
   applyCalm();
+  document.body.classList.remove('tier-tiny', 'tier-early', 'tier-junior');
+  if (!['start', 'onboard', 'parent'].includes(screen)) document.body.classList.add(`tier-${tier()}`);
   setScene(screen);
   const fn = SCREENS[screen] || SCREENS.home;
   $app.innerHTML = fn();
@@ -116,10 +140,10 @@ const extras = createExtras({
 const SCREENS = {
   // first time (or "add a child"): ask the name
   onboard() {
-    const f = params.form || (params.form = { name: '', nameAr: '', gender: 'girl', age: 'little', avatar: AVATARS[0], lang: 'both' });
+    const f = params.form || (params.form = { name: '', nameAr: '', gender: 'girl', years: 3, avatar: AVATARS[0], langMode: 'arEn' });
     const opt = (key, val, html) => `<button class="opt ${f[key] === val ? 'on' : ''}" data-ob="${key}" data-val="${val}">${html}</button>`;
     return `<div class="onboard">
-      ${S.profiles.length ? `<button class="iconbtn back ob-back" data-go="start" aria-label="Back">⬅️</button>` : ''}
+      ${S.profiles.length ? `<button class="iconbtn back ob-back" data-go="start" aria-label="Back">${BACK_ARROW}</button>` : ''}
       <div class="ob-hello"><div class="bounce">${mascot('happy', 110)}</div>
         <div class="bubble big"><b lang="ar">ما اسمك؟</b><small>What's your name?</small></div></div>
       <div class="obcard">
@@ -127,12 +151,14 @@ const SCREENS = {
         <input id="obNameAr" class="bigin small" placeholder="الاسم بالعربية (اختياري)" dir="rtl" maxlength="20" value="${esc(f.nameAr)}" autocomplete="off">
         <p class="obq">${'<b lang="ar">أنا</b> · I am'}</p>
         <div class="opts two">${opt('gender', 'girl', '👧<span><b lang="ar">بنت</b><small>Girl</small></span>')}${opt('gender', 'boy', '👦<span><b lang="ar">ولد</b><small>Boy</small></span>')}</div>
-        <p class="obq"><b lang="ar">عمري</b> · My age</p>
-        <div class="opts two">${opt('age', 'little', '🧸<span><b>2 – 5</b><small lang="ar">سنوات · years</small></span>')}${opt('age', 'big', '🎒<span><b>6 – 10</b><small lang="ar">سنوات · years</small></span>')}</div>
+        <p class="obq"><b lang="ar">كم عمرك؟</b> · How old?</p>
+        <div class="agepick">${AGES.map((y) => `<button class="opt age ${Number(f.years) === y ? 'on' : ''}" data-ob="years" data-val="${y}"><b>${y}</b></button>`).join('')}</div>
+        <p class="muted center">${TIERS[y2tier(f.years)].e} ${TIERS[y2tier(f.years)].en} · <span lang="ar">${TIERS[y2tier(f.years)].ar}</span></p>
         <p class="obq"><b lang="ar">اختر صورتك</b> · Pick your friend</p>
         <div class="avatars">${AVATARS.map((a) => `<button class="av ${f.avatar === a ? 'on' : ''}" data-ob="avatar" data-val="${a}">${a}</button>`).join('')}</div>
         <p class="obq"><b lang="ar">اللغة</b> · Language</p>
-        <div class="opts three">${opt('lang', 'ar', '<b lang="ar">العربية</b>')}${opt('lang', 'both', '<b lang="ar">الاثنين</b><small>Both</small>')}${opt('lang', 'en', '<b>English</b>')}</div>
+        <div class="opts two">${opt('langMode', 'ar', '<span><b lang="ar">العربية</b><small>Arabic only</small></span>')}${opt('langMode', 'arEn', '<span><b lang="ar">العربية + English</b><small>Arabic first</small></span>')}
+          ${opt('langMode', 'enAr', '<span><b>English + العربية</b><small>English first</small></span>')}${opt('langMode', 'en', '<span><b>English</b><small lang="ar">الإنجليزية فقط</small></span>')}</div>
         <p class="oberr" id="obErr"></p>
         <button class="bigbtn" data-action="ob-save">${'<b lang="ar">هيا بنا!</b> Let\'s go! 🚀'}</button>
       </div>
@@ -156,6 +182,9 @@ const SCREENS = {
 
   home() {
     const big = P().age === 'big';
+    const t = tier();
+    if (t === 'tiny') return homeTiny();
+    if (t === 'junior') return homeJunior();
     const tiles = [
       ...(big ? [['dmap', '✍️', 'Listen & Write', 'استمع واكتب', '#4b7bec', 'wide']] : []),
       ['videos', '🎬', 'Videos', 'فيديو', '#ff6b6b'],
@@ -264,10 +293,13 @@ const SCREENS = {
       ['shadow', '🌑', 'Shadows', 'لمن الظل؟', 't-ink'],
       ...(P().age === 'big' ? [['math', '➕', 'Math stars', 'نجوم الحساب', 't-yellow']] : []),
     ];
+    // the 2–4 home has six tiles only, so the music corner lives here with the games
+    const music = tier() === 'tiny' && !S.musicFree
+      ? `<button class="tile t-green" data-go="music" data-say-ar="موسيقى" data-say-en="Music"><span class="tile-emoji">🎹</span>${label('Music', 'موسيقى')}</button>` : '';
     return `${topbar(label('Play', 'العب'))}
       <section class="tiles">
         ${gms.map(([id, e, en, ar, cls]) => `<button class="tile ${cls}" data-game="${id}" data-say-ar="${ar}" data-say-en="${en}">
-          <span class="tile-emoji">${e}</span>${label(en, ar)}</button>`).join('')}
+          <span class="tile-emoji">${e}</span>${label(en, ar)}</button>`).join('')}${music}
       </section>`;
   },
 
@@ -331,7 +363,7 @@ const SCREENS = {
 
       <div class="pcard"><h2>Children · الأطفال</h2>
         <div class="kids">${S.profiles.map((p) => `<button class="kidc ${p.id === pk?.id ? 'on' : ''}" data-pk="${p.id}">
-          <span>${p.avatar}</span><b>${esc(p.name)}</b><small>${p.age === 'big' ? '6–10' : '2–5'} · ⭐${p.stars}</small></button>`).join('')}
+          <span>${p.avatar}</span><b>${esc(p.name)}</b><small>${yearsOld(p) ? `${yearsOld(p)} y` : TIERS[tierOf(p)].years} · ⭐${p.stars}</small></button>`).join('')}
           <button class="kidc add" data-action="add-child"><span>➕</span><b>Add</b><small>إضافة</small></button></div>
       </div>
 
@@ -339,10 +371,18 @@ const SCREENS = {
         <div class="row2"><label>Name<input id="pName" value="${esc(pk.name)}" maxlength="20"></label>
         <label>الاسم بالعربية<input id="pNameAr" value="${esc(pk.nameAr)}" maxlength="20" dir="rtl"></label></div>
         <div class="seg" data-seg="gender">${[['girl', '👧 Girl · بنت'], ['boy', '👦 Boy · ولد']].map(([v, t]) => `<button class="${pk.gender === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
-        <div class="seg" data-seg="age">${[['little', '🧸 2–5 years'], ['big', '🎒 6–10 years (+ Listen & Write)']].map(([v, t]) => `<button class="${pk.age === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
+        <h3>Age · العمر</h3>
+        ${yearsOld(pk) ? '' : `<p class="muted pnote">⚠️ Tap ${esc(pk.name)}'s age so the app can fit the screens to it.</p>`}
+        <div class="seg wrap" data-seg="years">${AGES.map((y) => `<button class="${yearsOld(pk) === y ? 'on' : ''}" data-val="${y}">${y}</button>`).join('')}</div>
+        <p class="muted">Screens for: <b>${TIERS[tierOf(pk)].e} ${TIERS[tierOf(pk)].en} (${TIERS[tierOf(pk)].years})</b>${pk.tier && pk.tier !== 'auto' ? ' – chosen by hand' : ' – from the age, moves up by itself each year'}.
+          Content: ${pk.age === 'big' ? '6+ (with Listen &amp; Write)' : '2–5'}.</p>
+        <div class="seg wrap" data-seg="tier">${[['auto', 'Auto (from age)'], ...Object.entries(TIERS).map(([k, t]) => [k, `${t.e} ${t.years}`])].map(([v, t]) => `<button class="${(pk.tier || 'auto') === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
         <div class="seg" data-seg="avatar">${AVATARS.map((a) => `<button class="${pk.avatar === a ? 'on' : ''}" data-val="${a}">${a}</button>`).join('')}</div>
         <h3>Language · اللغة</h3>
-        <div class="seg" data-seg="lang">${[['ar', 'العربية'], ['both', 'Both · الاثنين'], ['en', 'English']].map(([v, t]) => `<button class="${pk.lang === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
+        <div class="seg wrap" data-seg="langMode">${[['ar', 'العربية'], ['arEn', 'العربية + English'], ['enAr', 'English + العربية'], ['en', 'English']].map(([v, t]) => `<button class="${langModeOf(pk) === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
+        <p class="muted">The first language is the main one: it is shown big, spoken first, and sets the page direction (right-to-left for Arabic).</p>
+        <h3>Numbers · الأرقام</h3>
+        <div class="seg wrap" data-seg="digits">${[['both', '1 2 3 + ١ ٢ ٣'], ['western', '1 2 3'], ['arabic', '١ ٢ ٣']].map(([v, t]) => `<button class="${(pk.digits || 'both') === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
         <div class="seg" data-seg="rate">${[[0.7, '🐢 Slow'], [0.85, '🙂 Normal'], [1, '🐇 Fast']].map(([v, t]) => `<button class="${pk.rate === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
         <h3>🔊 Voice · الصوت</h3>
         <div class="seg" data-seg="voiceMode">${[['rec', '🎙️ Human voice (recorded)'], ['device', '📱 Phone voice']].map(([v, t]) => `<button class="${(S.voiceMode || 'rec') === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
@@ -527,7 +567,13 @@ function obSave() {
     sfx.oops();
     return;
   }
-  const p = newProfile({ ...f, name: f.name || f.nameAr, dict: { ...newProfile().dict, lang: f.lang === 'en' ? 'en' : 'ar' } });
+  const years = Number(f.years) || 3;
+  const [lang, uiLang] = LANG_MODES[f.langMode] || LANG_MODES.arEn;
+  const age = ageFromYears(years);
+  const p = newProfile({
+    name: f.name || f.nameAr, nameAr: f.nameAr, gender: f.gender, avatar: f.avatar, age, lang, uiLang,
+    birthYear: thisYear() - years, dict: { ...newProfile().dict, lang: lang === 'en' ? 'en' : 'ar' },
+  });
   S.profiles.push(p);
   S.current = p.id;
   persist();
@@ -543,6 +589,67 @@ function enterAs(id, trusted = false) {
   if (restDue()) return goRest();
   go('home');
   speakPair(`السلام عليكم يا ${kid()}! هيا نلعب ونتعلم`, `Hello ${nameEn()}! Let's play and learn!`);
+}
+
+// ---------- homes for the youngest and the oldest ----------
+const y2tier = (y) => (y <= 4 ? 'tiny' : y <= 7 ? 'early' : 'junior');
+function greetLine() {
+  const h = new Date().getHours();
+  return h >= 4 && h < 12 ? ['صباح الخير', 'Good morning'] : h < 18 ? ['مساء الخير', 'Good afternoon'] : ['مساء الخير', 'Good evening'];
+}
+// 2–4: six giant picture tiles, no words to read, no score. Every tile says its name when tapped.
+function homeTiny() {
+  const tiles = [
+    ['videos', '🎬', 'Videos', 'فيديو', '#ff6b6b'],
+    ['learn', '🦁', 'Learn', 'تعلّم', '#ff9f43'],
+    ['play', '🎈', 'Play', 'العب', '#54a0ff'],
+    ['islam', '🕌', 'Islam', 'إسلامي', '#10ac84'],
+    ['stories', '📖', 'Stories', 'حكايات', '#8854d0'],
+    ['draw', '🖍️', 'Draw', 'ارسم', '#ee5a8f'],
+  ];
+  const [gAr, gEn] = greetLine();
+  return `${topbar()}
+    <section class="hello">
+      <div class="wiggle">${mascot('happy', 86)}</div>
+      <div class="bubble" data-action="greet">${label(`${gEn}, ${nameEn()}!`, `${gAr} يا ${kid()}!`)}</div>
+    </section>
+    <section class="htiles tiny">
+      ${tiles.map(([id, e, en, ar, c], k) => `
+        <button class="htile" style="--c:${c};--d:${(k % 4) * 0.4}s" data-go="${id}" data-say-ar="${ar}" data-say-en="${en}" aria-label="${en} · ${ar}">
+          <span class="hbadge"><span class="he">${e}</span></span>${label(en, ar)}
+        </button>`).join('')}
+    </section>`;
+}
+// 8–12: "continue where you stopped", then every section as a compact list the child can read
+const SECTIONS = {
+  dmap: ['✍️', 'Listen & Write', 'استمع واكتب', '#4b7bec'],
+  videos: ['🎬', 'Videos', 'فيديو', '#ff6b6b'],
+  learn: ['🦁', 'Learn', 'تعلّم', '#ff9f43'],
+  islam: ['🕌', 'Islam', 'إسلامي', '#10ac84'],
+  stories: ['📖', 'Stories', 'حكايات', '#8854d0'],
+  play: ['🎈', 'Play', 'العب', '#54a0ff'],
+  draw: ['🖍️', 'Draw', 'ارسم', '#ee5a8f'],
+  music: ['🎹', 'Music', 'موسيقى', '#0fb9b1'],
+  stickers: ['🦄', 'Stickers', 'ملصقاتي', '#f7b731'],
+};
+function homeJunior() {
+  const ids = Object.keys(SECTIONS).filter((id) => !(id === 'music' && S.musicFree));
+  const last = P().last && SECTIONS[P().last] ? P().last : 'dmap';
+  const [e, en, ar, c] = SECTIONS[last];
+  const [gAr, gEn] = greetLine();
+  const w = wordOfDay();
+  return `${topbar()}
+    <section class="jhead">
+      <div class="bubble" data-action="greet">${label(`${gEn}, ${nameEn()}!`, `${gAr} يا ${kid()}!`)}${P().streak.count > 1 ? `<span class="streak">🔥 ${P().streak.count}</span>` : ''}</div>
+      <button class="wotd" data-action="wotd" aria-label="Word of the day"><span class="we">${w.e}</span><span class="wl">${label('Word of the day', 'كلمة اليوم', 'tiny')}${label(w.en, w.ar)}</span></button>
+    </section>
+    <button class="jcont" style="--c:${c}" data-go="${last}" data-say-ar="${ar}" data-say-en="${en}">
+      <span class="jce">${e}</span><span class="jct">${label('Continue', 'تابِع', 'tiny')}${label(en, ar)}</span><span class="jgo">${BACK_ARROW}</span>
+    </button>
+    <section class="jtiles">
+      ${ids.map((id) => { const [ie, ien, iar, ic] = SECTIONS[id]; return `<button class="jtile" style="--c:${ic}" data-go="${id}" data-say-ar="${iar}" data-say-en="${ien}">
+        <span class="jte">${ie}</span>${label(ien, iar)}</button>`; }).join('')}
+    </section>`;
 }
 
 // ---------- word of the day (same word all day, a new one tomorrow) ----------
@@ -604,6 +711,8 @@ function playFrom(cat, index) {
 }
 function playHooks() {
   return {
+    askAtEnd: () => tier() === 'tiny',
+    onEndChoice: () => speakPair('هيا نلعب ونتعلم', "Let's play and learn!"), // recorded lines: a gentle nudge away from one more video
     onStart(v) {
       const p = P();
       p.log.unshift({ id: v.id, t: v.t, at: Date.now() });
@@ -634,8 +743,8 @@ function shapeSvg(shape, color = '#fff') {
 }
 function cardFace(it) {
   if (it.color) return `<span class="swatch" style="background:${it.color}"></span>`;
-  if (it.num) return `<span class="num"><b>${it.num}</b><b lang="ar">${String(it.num).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])}</b>
-    <span class="count">${'⭐'.repeat(it.num)}</span></span>`;
+  if (it.num) { const dg = P().digits || 'both'; return `<span class="num">${dg !== 'arabic' ? `<b>${it.num}</b>` : ''}${dg !== 'western' ? `<b lang="ar">${String(it.num).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])}</b>` : ''}
+    <span class="count">${'⭐'.repeat(it.num)}</span></span>`; }
   if (it.shape) return shapeSvg(it.shape);
   if (it.letter) return `<span class="letter-face"><b ${/[؀-ۿ]/.test(it.letter) ? 'lang="ar"' : ''}>${it.letter}</b><span>${it.e}</span></span>`;
   return `<span class="emoji-face">${it.e}</span>`;
@@ -1001,6 +1110,7 @@ document.addEventListener('click', (e) => {
 
   if (d.go) {
     if (d.go === 'start') stopVoice();
+    if (screen === 'home' && SECTIONS[d.go] && P() !== GUEST) { P().last = d.go; persist(); }
     go(d.go);
     if (d.sayAr || d.sayEn) speakPair(d.sayAr, d.sayEn);
     return;
@@ -1072,6 +1182,8 @@ function parentClick(t, d) {
     else if (k === 'voiceMode') { S.voiceMode = d.val; setVoiceMode(d.val); }
     else if (pk) {
       if (k === 'rate') pk.rate = Number(d.val);
+      else if (k === 'years') { pk.birthYear = thisYear() - Number(d.val); pk.age = ageFromYears(Number(d.val)); }
+      else if (k === 'langMode') { [pk.lang, pk.uiLang] = LANG_MODES[d.val]; }
       else pk[k] = d.val;
       if (pk.id === S.current) setRate(pk.rate);
     }

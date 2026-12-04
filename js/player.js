@@ -127,7 +127,19 @@ function onState(e) {
 }
 function ended() {
   if (hooks.shouldStop?.()) { closePlayer(); return; }
+  // for the youngest, a video never rolls into the next one: they choose "again" or "go home"
+  if (hooks.askAtEnd?.()) { showEndChoice(); return; }
   next();
+}
+function showEndChoice() {
+  if (!box) return;
+  box.querySelector('.pend')?.remove();
+  const e = document.createElement('div');
+  e.className = 'pend';
+  e.innerHTML = `<button class="pendb again" data-p="again" aria-label="Again"><span>🔁</span></button>
+    <button class="pendb home" data-p="close" aria-label="Home"><span>🏠</span></button>`;
+  box.appendChild(e);
+  hooks.onEndChoice?.();
 }
 
 function showCover(on, loading = false) {
@@ -158,7 +170,9 @@ function onClick(e) {
   const b = e.target.closest('[data-p]');
   if (!b) return;
   const a = b.dataset.p;
+  box.querySelector('.pend')?.remove();
   if (a === 'close') return closePlayer();
+  if (a === 'again') return load(idx);
   if (a === 'next') return next();
   if (a === 'prev') return load(idx - 1);
   if (a === 'toggle') {

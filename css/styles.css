@@ -715,3 +715,63 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 /* in calm mode, things that animate to *show* something still show it, without moving */
 body.calm .bar.glow { outline-color: #ffe066; filter: brightness(1.25); }
 body.calm .iconbtn.lock.holding::after { clip-path: none; }
+
+/* =================== v4.4: age groups =================== */
+/* onboarding: "how old?" */
+.agepick { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }
+.opt.age { font-size: 26px; padding: 8px 0; min-height: 56px; }
+.stars-space { width: 56px; flex: none; }
+.pnote { color: #c0661a; }
+
+/* ---- 2–4: big, simple, nothing to read ---- */
+body.tier-tiny #app { padding-inline: 20px; }                       /* nothing important at the very edge */
+body.tier-tiny .iconbtn { width: 72px; height: 72px; border-radius: 24px; font-size: 34px; }
+body.tier-tiny .stars-space { width: 72px; }
+body.tier-tiny .htiles.tiny { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+body.tier-tiny .htiles.tiny .htile { min-height: 190px; }
+body.tier-tiny .htiles.tiny .hbadge { width: 128px; height: 128px; }
+body.tier-tiny .htiles.tiny .he { font-size: 78px; }
+/* the words stay for screen readers and grown-ups' eyes, but take no room: the tile speaks its name */
+body.tier-tiny .htiles.tiny .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body.tier-tiny .tile { min-height: 170px; }
+body.tier-tiny .tile-emoji { font-size: 72px; }
+@media (min-width: 900px) {
+  body.tier-tiny .htiles.tiny { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.tier-tiny .htiles.tiny .htile { min-height: 230px; }
+}
+@media (max-width: 360px) {
+  body.tier-tiny .htiles.tiny .htile { min-height: 160px; }
+  body.tier-tiny .htiles.tiny .hbadge { width: 104px; height: 104px; } body.tier-tiny .htiles.tiny .he { font-size: 62px; }
+}
+
+/* ---- 8–12: compact, text first, "continue" ---- */
+.jhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0 14px; }
+.jhead .bubble { font-size: 22px; }
+.jcont { --c: #4b7bec; width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 26px; background: var(--c); color: #fff;
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--c) 68%, #000); margin-bottom: 18px; text-align: start; }
+.jcont:active { transform: translateY(5px); box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 68%, #000); }
+.jce { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.95); display: grid; place-items: center; font-size: 38px; flex: none; }
+.jct { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.jct .lbl { align-items: flex-start; } .jct .lbl b { font-size: 24px; } .jct .lbl.tiny { opacity: .9; }
+.jgo { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; flex: none; }
+.jgo .barrow { transform: scaleX(-1); }               /* points forward… */
+[dir="rtl"] .jgo .barrow { transform: none; }         /* …in both directions */
+.jtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.jtile { --c: #54a0ff; background: #fff; border-radius: 22px; padding: 12px 6px; min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border-bottom: 6px solid var(--c); box-shadow: var(--shadow); }
+.jtile:active { transform: translateY(3px); }
+.jte { font-size: 38px; line-height: 1; }
+.jtile .lbl b { font-size: 18px; color: var(--ink, #3b2a4a); } .jtile .lbl small { font-size: 12px; }
+@media (min-width: 700px) { .jtiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 360px) { .jtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* end of a video for the youngest: again or home */
+.pend { position: absolute; inset: 0; bottom: calc(96px + var(--safe-b)); z-index: 6; display: flex; align-items: center; justify-content: center; gap: 40px; background: rgba(20,12,40,.82); }
+.pendb { width: 150px; height: 150px; border-radius: 50%; background: #fff; font-size: 76px; display: grid; place-items: center; box-shadow: 0 12px 0 rgba(0,0,0,.35); }
+.pendb.again { background: #ffe27a; } .pendb.home { background: #9be7c4; }
+@media (max-width: 420px) { .pend { gap: 22px; } .pendb { width: 120px; height: 120px; font-size: 60px; } }
+.barrow { display: block; }
+[dir="rtl"] .barrow { transform: scaleX(-1); }
+/* media controls follow time, not reading direction: ⏮ stays left and ⏭ right in Arabic too */
+.player .pbar, .pend { direction: ltr; }
+.player .ptitle { unicode-bidi: plaintext; }
