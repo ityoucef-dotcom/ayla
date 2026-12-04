@@ -12,6 +12,10 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # Google Play needs a signed release. It is built only when the signing secrets exist (see STORE_CHECKLIST.md);
+      # without them nothing changes: the usual test APK is built and published as before.
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     defaults:
       run:
         working-directory: android-app
@@ -40,6 +44,31 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk ../../AylasWorld.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: AylasWorld.apk }
+      # ---- signed release for Google Play (only with the secrets) ----
+      # The .aab goes to the Play Console by hand. It is NOT put in the public release: phones that have the test APK
+      # would have to uninstall it (losing progress) to install a differently signed app.
+      - name: Signed release (Play Store)
+        if: env.HAS_KEY == 'true'
+        working-directory: android-app/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          ./gradlew bundleRelease assembleRelease --no-daemon
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          jarsigner -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+            -sigalg SHA256withRSA -digestalg SHA-256 \
+            -signedjar ../../AylasWorld-release.aab app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+          "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --out ../../AylasWorld-release.apk "$RUNNER_TEMP/aligned.apk"
+          rm -f "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_KEY == 'true'
+        with: { name: play-store-release, path: 'AylasWorld-release.*' }
 
   exe:
     runs-on: windows-latest

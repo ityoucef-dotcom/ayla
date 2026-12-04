@@ -219,8 +219,11 @@ export function unlockAudio() {
     if (ctx.state === 'suspended') ctx.resume();
   } catch { /* no audio */ }
 }
+let sfxVol = 1; // calm mode makes the game sounds softer
+export function setSfxVolume(v) { sfxVol = v; }
 function tone(freq, start, dur, type = 'sine', vol = 0.18, slideTo) {
-  if (!ctx) return;
+  if (!ctx || !sfxVol) return; // sound effects switched off (a gain of 0 would also break the fade-out ramp)
+  vol *= sfxVol;
   const t = ctx.currentTime + start;
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type;

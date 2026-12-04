@@ -1,13 +1,14 @@
 // Draw 🎨, Music 🎹, Stories 📖 and the new games (Count, Who says?, Shadows, Math).
-import { STORIES } from './stories-data.js';
+import { STORIES, STORY_Q } from './stories-data.js';
 import { audioCtx, stopVoice } from './voice.js';
+import { listPics, addPic, removePic } from './gallery.js';
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const AR_DIGITS = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
 export function createExtras(ctx) {
-  const { P, esc, label, topbar, say, speakPair, sfx, buzz, confetti, addStar, kid, g, wantAr, wantEn, go, LEARN_TOPICS, praise, nameEn } = ctx;
+  const { P, esc, label, topbar, say, speakPair, sfx, buzz, confetti, addStar, kid, g, wantAr, wantEn, go, LEARN_TOPICS, praise, nameEn, track, gameRight, tier } = ctx;
   let st = {};      // state of the current screen
   let storyId = null, page = 0;
   let drawing = null; // canvas state kept while on the draw screen
@@ -15,6 +16,7 @@ export function createExtras(ctx) {
 
   function stop() {
     clearTimeout(st.timer); clearTimeout(st.songTimer);
+    (st.urls || []).forEach((u) => URL.revokeObjectURL(u)); // gallery pictures leave memory with the screen
     readTok++;
     st = {};
   }
@@ -54,8 +56,10 @@ export function createExtras(ctx) {
             <button class="tbtn ${d.mode === 'stamp' ? 'on' : ''}" data-xmode="stamp" aria-label="stamps">${d.stamp}</button>
             <button class="tbtn ${d.mode === 'erase' ? 'on' : ''}" data-xmode="erase" aria-label="eraser">🧽</button>
             <button class="tbtn" data-xtpl="1" aria-label="next picture">🖼️</button>
+            <button class="tbtn" data-xundo="1" aria-label="undo" ${d.hist?.length ? '' : 'disabled'}>↶</button>
             <button class="tbtn" data-xclear="1" aria-label="clear">🗑️</button>
             <button class="tbtn" data-xsave="1" aria-label="save">💾</button>
+            <button class="tbtn" data-go="gallery" aria-label="my drawings">📒</button>
           </div>
           ${d.mode === 'stamp' ? `<div class="stamps">${STAMPS.map((s) => `<button class="tbtn ${d.stamp === s ? 'on' : ''}" data-xstamp="${s}">${s}</button>`).join('')}</div>` : ''}
         </div>
@@ -74,9 +78,15 @@ export function createExtras(ctx) {
     const pts = new Map();
     const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const keep = () => { try { drawing.img = cv.toDataURL('image/png'); } catch { /* */ } };
+    // before each stroke or stamp, remember the picture as it was (15 steps back)
+    const snap = () => {
+      drawing.hist = [...(drawing.hist || []), drawing.img || null].slice(-15);
+      document.querySelector('[data-xundo]')?.removeAttribute('disabled');
+    };
     cv.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       const [x, y] = pos(e);
+      snap();
       if (drawing.mode === 'stamp') {
         c.globalCompositeOperation = 'source-over';
         c.font = `${drawing.size * 3 + 30}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -113,20 +123,50 @@ export function createExtras(ctx) {
   function saveDrawing() {
     const cv = document.getElementById('cv');
     if (!cv) return;
+    if (!drawing.img) { sfx.oops(); return speakPair(g('ارسمي شيئًا أولًا', 'ارسم شيئًا أولًا'), 'Draw something first!'); }
+    const fresh = drawing.savedImg !== drawing.img; // saving the same picture again gives no new star
+    drawing.savedImg = drawing.img;
     const out = document.createElement('canvas');
     out.width = cv.width; out.height = cv.height;
     const c = out.getContext('2d');
     c.fillStyle = '#fff'; c.fillRect(0, 0, out.width, out.height);
     c.drawImage(cv, 0, 0);
-    out.toBlob((b) => {
-      if (!b) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = `${(P().name || 'my')}-drawing.png`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    });
-    sfx.sticker(); confetti(20); addStar();
+    if (fresh) out.toBlob((b) => { if (b) addPic(P().id || 'guest', b).catch(() => {}); }, 'image/jpeg', 0.85);
+    sfx.sticker(); confetti(20);
+    if (!fresh) return speakPair(g('محفوظة في رسوماتك', 'محفوظة في رسوماتك'), 'It is in your drawings!');
+    addStar();
+    document.querySelector('[data-go="gallery"]')?.classList.add('wobble');
     speakPair(`${g('رسمة جميلة', 'رسمة جميلة')} يا ${kid()}!`, `Beautiful drawing, ${nameEn()}!`);
+  }
+
+  // ================= MY DRAWINGS =================
+  function gallery() {
+    return `${topbar(label('My drawings', 'رسوماتي'), 'draw')}
+      <section class="gal" id="gal"><div class="gempty">⏳</div></section>`;
+  }
+  async function galleryAfter() {
+    const box = document.getElementById('gal');
+    let pics = [];
+    try { pics = await listPics(P().id || 'guest'); } catch { /* private browsing: no database */ }
+    if (!document.getElementById('gal')) return; // the child already left
+    (st.urls || []).forEach((u) => URL.revokeObjectURL(u));
+    st.pics = pics; st.urls = pics.map((p) => URL.createObjectURL(p.blob));
+    box.innerHTML = pics.length
+      ? pics.map((p, k) => `<button class="gpic" data-xpic="${k}"><img src="${st.urls[k]}" alt="" loading="lazy"></button>`).join('')
+      : `<div class="gempty">🎨<p>${label('No drawings yet – draw one and tap 💾', 'لا توجد رسومات بعد – ارسم ثم اضغط 💾')}</p>
+         <button class="pill go" data-go="draw">🖍️ ${label('Draw', 'ارسم', 'tiny')}</button></div>`;
+  }
+  function showPic(k) {
+    const p = st.pics?.[k];
+    if (!p) return;
+    document.querySelector('.gview')?.remove();
+    const v = document.createElement('div');
+    v.className = 'gview';
+    v.innerHTML = `<img src="${st.urls[k]}" alt="">
+      <div class="gacts"><button class="tbtn" data-xpicdl="${k}" aria-label="download">⬇️</button>
+      <button class="tbtn" data-xpicdel="${k}" aria-label="delete">🗑️</button>
+      <button class="tbtn" data-xpicx="1" aria-label="close">✖</button></div>`;
+    document.getElementById('app').appendChild(v);
   }
 
   // ================= MUSIC =================
@@ -187,7 +227,7 @@ export function createExtras(ctx) {
     while (s.n[st.pos] === -1) st.pos++;
     if (st.pos >= s.n.length) {
       st.song = null; st.along = false;
-      confetti(); sfx.win(); addStar();
+      confetti(); sfx.win(); addStar(); track.lesson('music');
       ctx.render();
       speakPair(`${g('أحسنتِ', 'أحسنت')}! ${g('عزفتِ', 'عزفت')} الأغنية كلها`, 'Well done! You played the whole song!');
       return;
@@ -235,8 +275,15 @@ export function createExtras(ctx) {
     if (!s) return stories();
     const end = page >= s.pages.length;
     const pg = s.pages[Math.min(page, s.pages.length - 1)];
-    const body = end
-      ? `<div class="spage pop-in"><div class="sscene">🌟</div>${label('The end!', 'النهاية!')}
+    const q = STORY_Q[s.id];
+    if (end && q && !st.qok) st.qorder = st.qorder || shuffle([0, 1, 2]);
+    const body = end && q && !st.qok
+      ? `<div class="spage sq pop-in"><div class="sscene small">🌟</div>${label('The end!', 'النهاية!', 'tiny')}
+          <button class="sqask" data-x="sq-ask"><span class="ear">🔊</span>${label(fill(q.en, 'en'), fill(q.ar, 'ar'))}</button>
+          <div class="sqopts">${st.qorder.map((i) => `<button class="sqo ${st.qwrong?.includes(i) ? 'dim' : ''}" data-xq="${i}">
+            <span class="sqe">${q.o[i][0]}</span>${label(fill(q.o[i][2], 'en'), fill(q.o[i][1], 'ar'), 'tiny')}</button>`).join('')}</div></div>`
+      : end
+      ? `<div class="spage pop-in">${st.qok ? '<div class="sqok">✅⭐</div>' : ''}<div class="sscene">🌟</div>${label('The end!', 'النهاية!')}
           <div class="dact"><button class="pill" data-xpage="0">🔁 ${label('Again', 'مرة أخرى', 'tiny')}</button>
           <button class="pill go" data-go="stories">📚 ${label('More stories', 'حكايات أخرى', 'tiny')}</button></div></div>`
       : `<div class="spage pop-in" data-x="readpage"><div class="sscene">${pg.e}</div>
@@ -256,13 +303,36 @@ export function createExtras(ctx) {
     if (!s) return;
     const tok = ++readTok;
     if (page >= s.pages.length) {
-      if (!st.rewarded) { st.rewarded = true; addStar(); confetti(24); sfx.win(); }
+      if (!st.rewarded) { st.rewarded = true; addStar(); confetti(24); sfx.win(); track.lesson('story'); }
       st.auto = false;
-      return speakPair('النهاية', 'The end');
+      await speakPair('النهاية', 'The end');
+      if (tok === readTok && STORY_Q[s.id] && !st.qok) askStory();
+      return;
     }
     const pg = s.pages[page];
     await speakPair(fill(pg.ar, 'ar'), fill(pg.en, 'en'));
     if (st.auto && tok === readTok) st.timer = setTimeout(() => { if (st.auto && tok === readTok) { page++; ctx.render(); } }, 900);
+  }
+
+  // the question after the story: a bonus star for the right picture, a gentle "try again" otherwise
+  function askStory() {
+    const q = STORY_Q[storyId];
+    if (q) speakPair(fill(q.ar, 'ar'), fill(q.en, 'en'));
+  }
+  function answerStory(i, t) {
+    const q = STORY_Q[storyId];
+    if (!q || st.qok) return;
+    if (i === 0) {
+      st.qok = true; readTok++;
+      sfx.good(); addStar(); confetti(20); track.answer('story', true);
+      ctx.render();
+      speakPair(`${g('أحسنتِ', 'أحسنتَ')}! ${fill(q.o[0][1], 'ar')}`, `Well done! ${fill(q.o[0][2], 'en')}`);
+      return;
+    }
+    if (!st.qwrong?.length) track.answer('story', false);
+    st.qwrong = [...(st.qwrong || []), i];
+    t.classList.add('dim'); sfx.oops(); buzz(40);
+    speakPair(g('حاولي مرة أخرى', 'حاول مرة أخرى'), 'Try again!');
   }
 
   // ================= QUIZ GAMES (count, sounds, shadow, math) =================
@@ -355,6 +425,8 @@ export function createExtras(ctx) {
       st.done = true;
       btn.classList.add('right');
       if (st.kind === 'shadow') document.querySelector('.shadow')?.classList.add('lit');
+      if (!st.tries) track.answer(st.kind, true);
+      gameRight(st.kind);
       sfx.win(); confetti(); addStar(); buzz(20);
       const [ar, en] = praise();
       const o = st.opts[k];
@@ -365,11 +437,13 @@ export function createExtras(ctx) {
       const kind = st.kind;
       st.timer = setTimeout(() => { if (st.kind === kind) round(kind); }, 2600);
     } else {
+      if (!st.tries) track.answer(st.kind, false);
       st.tries++;
       btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
       sfx.oops(); buzz(60);
       speakPair(g('حاولي مرة أخرى', 'حاول مرة أخرى'), 'Try again!');
-      if (st.tries >= 2) document.querySelectorAll('#qopts .choice')[st.answer]?.classList.add('hint');
+      // 2–4 get the answer shown after one miss, older children after two
+      if (st.tries >= (tier() === 'tiny' ? 1 : 2)) document.querySelectorAll('#qopts .choice')[st.answer]?.classList.add('hint');
     }
   }
   function countTap(k, btn) {
@@ -391,8 +465,22 @@ export function createExtras(ctx) {
     if (d.xsize) { drawing.size = Number(d.xsize); if (drawing.mode === 'stamp' || drawing.mode === 'erase') { /* keep */ } ctx.render(); sfx.tap(); return true; }
     if (d.xmode) { drawing.mode = drawing.mode === d.xmode ? 'pen' : d.xmode; ctx.render(); sfx.tap(); return true; }
     if (d.xstamp) { drawing.stamp = d.xstamp; drawing.mode = 'stamp'; ctx.render(); sfx.tap(); return true; }
-    if (d.xtpl) { drawing.tpl = (drawing.tpl + 1) % templates().length; drawing.img = null; ctx.render(); sfx.flip(); sayTemplate(); return true; }
-    if (d.xclear) { drawing.img = null; ctx.render(); sfx.flip(); return true; }
+    if (d.xtpl) { drawing.tpl = (drawing.tpl + 1) % templates().length; drawing.img = null; drawing.hist = []; ctx.render(); sfx.flip(); sayTemplate(); return true; }
+    if (d.xclear) { if (drawing.img) drawing.hist = [...(drawing.hist || []), drawing.img].slice(-15); drawing.img = null; ctx.render(); sfx.flip(); return true; }
+    if (d.xundo) { if (drawing.hist?.length) { drawing.img = drawing.hist.pop(); ctx.render(); sfx.flip(); } return true; }
+    // my drawings
+    if (d.xpic !== undefined) { showPic(Number(d.xpic)); sfx.tap(); return true; }
+    if (d.xpicx) { document.querySelector('.gview')?.remove(); return true; }
+    if (d.xpicdl !== undefined) {
+      const a = document.createElement('a');
+      a.href = st.urls[Number(d.xpicdl)]; a.download = `${P().name || 'my'}-drawing.jpg`;
+      document.body.appendChild(a); a.click(); a.remove(); sfx.tap(); return true;
+    }
+    if (d.xpicdel !== undefined) {
+      if (!t.classList.contains('sure')) { t.classList.add('sure'); t.textContent = '✔?'; sfx.tap(); return true; } // a second tap deletes
+      removePic(st.pics[Number(d.xpicdel)].id).then(() => { document.querySelector('.gview')?.remove(); galleryAfter(); });
+      sfx.flip(); return true;
+    }
     if (d.xsave) { saveDrawing(); return true; }
     // music
     if (d.xnote !== undefined) { tapBar(Number(d.xnote)); return true; }
@@ -400,7 +488,9 @@ export function createExtras(ctx) {
     if (d.xdrum) { drum(d.xdrum); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); buzz(15); return true; }
     // stories
     if (d.xstory) { storyId = d.xstory; page = 0; st.auto = false; st.rewarded = false; go('story'); return true; }
-    if (d.xpage !== undefined) { stopVoice(); page = Number(d.xpage); if (page === 0) st.rewarded = false; ctx.render(); sfx.flip(); return true; }
+    if (d.xpage !== undefined) { stopVoice(); page = Number(d.xpage); if (page === 0) Object.assign(st, { rewarded: false, qok: false, qorder: null, qwrong: null }); ctx.render(); sfx.flip(); return true; }
+    if (d.xq !== undefined) { answerStory(Number(d.xq), t); return true; }
+    if (d.x === 'sq-ask') { askStory(); return true; }
     if (d.x === 'auto') { st.auto = !st.auto; ctx.render(); if (!st.auto) stopVoice(); return true; }
     if (d.x === 'readpage') { readPage(); return true; }
     // quiz
@@ -412,11 +502,11 @@ export function createExtras(ctx) {
 
   return {
     screens: {
-      draw, music, stories, story,
+      draw, music, stories, story, gallery,
       count: () => quizScreen('count'), sounds: () => quizScreen('sounds'), shadow: () => quizScreen('shadow'), math: () => quizScreen('math'),
     },
     after: {
-      draw: drawAfter,
+      draw: drawAfter, gallery: galleryAfter,
       story: () => setTimeout(readPage, 250),
       music: () => { if (st.song && st.along) glowNext(); },
       count: () => round('count'), sounds: () => round('sounds'), shadow: () => round('shadow'), math: () => round('math'),

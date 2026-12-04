@@ -33,6 +33,42 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   **🎨 Draw**: colours, rainbow brush, stamps, eraser, colour-in pictures/letters/numbers, save as a picture;
   **🎵 Music**: xylophone, 4 play-along songs, drums; new games **Count**, **Who says?**, **Shadows** and **Math** (6–10);
   **🤲 My daily duas**: 12 everyday duas with tashkeel in the Islam corner.
+- **v4.3 safety & calm**: screen time is set **per child** (new children start at the healthy amount for their age: 1 h for 2–5, 2 h for 6–10;
+  children already on the device keep what the parent chose). When a child's time is up, switching to another child or adding a new one
+  needs a grown-up, even after closing and reopening the app. The parent gate counts wrong answers (after 3 it locks for 1, 2, 4… up to 15 minutes),
+  asks a harder question when there is a 6–10 child, and the parent zone asks for a PIN in that case. **Calm mode** (no confetti, no bouncing,
+  softer sounds; also automatic with the device's "Reduce motion"). Fonts are now inside the app (no request to Google), a Content-Security-Policy
+  allows only the app and YouTube, a privacy notice (`privacy.html`) and "Clear watch history".
+- **v4.4 age groups & two languages done properly**: the child's age (2–12) picks one of three home screens –
+  **2–4** six giant picture tiles with no words to read, no score, bigger buttons, and a video ends with 🔁 *again* or 🏠 *home*
+  (never rolls into the next one); **5–7** the familiar home with Listen & Write and stars; **8–12** a compact home with
+  **Continue** (the last section opened). The age moves up by itself each year; parents can pin an age group by hand.
+  Language is now *what is learned* plus *which comes first*: Arabic only, Arabic + English, English + Arabic, English only.
+  The first language is shown big, spoken first and sets the direction (Arabic-first = right-to-left); each line keeps its own
+  direction and names are isolated so punctuation stays put; the back arrow mirrors, video controls don't.
+  Number cards can show 1 2 3, ١ ٢ ٣ or both.
+- **v4.5 learning that grows**: everything a child does is kept day by day on the device (minutes per section, answers right
+  first time, finished lessons) → a **weekly report** in the parent zone (time by section, % learning vs videos, strong skills,
+  skills to practise, copyable summary). Every finished lesson plants a flower in the child's **garden**; 20 **badges** for
+  things learned (never for time spent); **days this week** (7 dots) instead of a streak that drops to 1; a **daily plan**
+  of three small steps for 5–12 that ends with "All done for today" and an idea away from the screen. **Spaced review**: a word
+  spelled wrong comes back in Listen & Write after 1, 3 and 7 days ("Review today"). 2–4: a wrong tap gets a soft sound and
+  the right picture glows straight away. **Study corner for 8–12** (`js/school.js`, `js/school-data.js`): 8 reading passages
+  with questions (4 Arabic, 4 English), 40 grammar questions with explanations, fractions made fresh each time (pictures,
+  comparing, adding, "a quarter of 20"), and the seerah in six short chapters in both languages.
+- **v5 storybook home**: a soft "clay" look (shine on top, soft shadows, springy presses, touch targets of at least
+  52 px); the home tiles fade into the meadow at the bottom instead of being cut off. **Word of the day** opens a
+  card: big picture, the word with full harakat, 🔊 hear it, a one-line true fact in Arabic and English
+  (`js/wotd-data.js`, 118 words) and a **bonus star once a day**. A star now flies to the counter and the number
+  rolls up. **Hold ⚙️ on home** → quick settings: sound effects on/off, say button names aloud on/off, the child's
+  name and animal, today's screen time with − / +, and a gentle **"5 more minutes"** warning (on by default).
+- **v5.1 richer sections**: **Islam** → 12 everyday manners cards (آدابي: salam, eating, smiling, sneezing, parents,
+  asking first, kindness to animals, sharing, telling the truth…) and a **📿 tasbih counter** (5 dhikr, ×3 / ×10 / ×33,
+  beads light up; a full circle gives one star per dhikr a day). **Stories** → 3 new value stories (honesty, salam,
+  helping at home), and after "The end" every story asks a picture question with a bonus star. **Videos** → a ✓ on
+  watched videos, and a star for watching one to the end (once per video, at most 3 a day). **Draw** → ↶ undo
+  (15 steps, clear can be undone) and **📒 My drawings**, a gallery kept on the device (IndexedDB, 30 per child).
+  The Study corner's code loads only when an 8–12 child opens it.
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.

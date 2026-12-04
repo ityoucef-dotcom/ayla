@@ -143,7 +143,7 @@ function shownText(t, lang, lv) {
 }
 
 export function createDictation(ctx) {
-  const { P, esc, label, topbar, persist, say, sfx, buzz, confetti, addStars, go, kid, g, touchStreak } = ctx;
+  const { P, esc, label, topbar, persist, say, sfx, buzz, confetti, addStars, go, kid, g, touchStreak, track } = ctx;
   let ds = null;
   let lessonK = 0;
   const levels = (lang) => DICT_LEVELS[lang];
@@ -176,10 +176,11 @@ export function createDictation(ctx) {
           <button class="${lang === 'en' ? 'on' : ''}" data-dlang="en"><b>English</b></button>
         </div>
         <div class="dstats">
-          <span>🔥 <b>${p.streak.count}</b><small>${label('days', 'أيام', 'tiny')}</small></span>
+          <span>📅 <b>${track.week()}/7</b><small>${label('days this week', 'أيام هذا الأسبوع', 'tiny')}</small></span>
           <span>✍️ <b>${p.dict.words}</b><small>${label('words', 'كلمات', 'tiny')}</small></span>
           <span>🏅 <b>${done}/${L.length}</b><small>${label('rules', 'قواعد', 'tiny')}</small></span>
         </div>
+        ${track.due(lang).length ? `<button class="dfix dreview" data-dreview="1">🔁 ${label(`Review today (${track.due(lang).length})`, `مراجعة اليوم (${track.due(lang).length})`)}</button>` : ''}
         ${mistakes.length ? `<button class="dfix" data-dfix="1">🩹 ${label(`Fix my mistakes (${mistakes.length})`, `صحّح أخطائي (${mistakes.length})`)}</button>` : ''}
       </section>
       <section class="dpath" style="height:${70 + L.length * ROW}px">
@@ -232,10 +233,11 @@ export function createDictation(ctx) {
   // ---------- play ----------
   function start(lang, k, mode = 'level', how = 'write') {
     let items, lv = null;
-    if (mode === 'mistakes') {
-      const m = D()[lang].mistakes;
+    if (mode === 'mistakes' || mode === 'review') {
+      // review = words that were spelled wrong 1, 3 or 7 days ago and are due again today
+      const words = mode === 'review' ? track.due(lang) : Object.keys(D()[lang].mistakes);
       const all = levels(lang).flatMap((x) => x.items.map((it) => Object.assign([...it], { lv: x })));
-      items = shuffle(Object.keys(m)).slice(0, ROUND).map((t) => all.find((it) => bare(it[0]) === bare(t)) || [t, '✏️']);
+      items = shuffle(words).slice(0, ROUND).map((t) => all.find((it) => bare(it[0]) === bare(t)) || [t, '✏️']);
     } else {
       lv = levels(lang)[k];
       items = shuffle(lv.items).slice(0, ROUND);
@@ -356,8 +358,10 @@ export function createDictation(ctx) {
     const text = bare(cur()[0]);
     ds.results.push([cur()[0], res, lvOf(cur())]);
     const m = D()[ds.lang].mistakes;
-    if (res === 'ok' || res === 'almost') { D().words++; if (ds.mode === 'mistakes' && res === 'ok') delete m[text]; }
-    if (res === 'miss' || res === 'retry') m[text] = (m[text] || 0) + 1;
+    const ok = res === 'ok' || res === 'almost';
+    track.answer(`${ds.mode === 'review' ? 'review' : 'dict'}:${ds.lang}`, ok);
+    if (ok) { D().words++; if ((ds.mode === 'mistakes' || ds.mode === 'review') && res === 'ok') delete m[text]; if (ds.mode === 'review') track.reviewHit(ds.lang, text); }
+    if (res === 'miss' || res === 'retry') { m[text] = (m[text] || 0) + 1; track.reviewMiss(ds.lang, text); }
     persist();
   }
 
@@ -467,6 +471,7 @@ export function createDictation(ctx) {
     }
     touchStreak(P());
     persist();
+    track.lesson(ds.mode === 'review' ? 'review' : 'write');
     go('dresult');
     if (stars) { addStars(stars); confetti(); sfx.win(); }
     const msg = ds.lang === 'ar'
@@ -520,6 +525,7 @@ export function createDictation(ctx) {
       return true;
     }
     if (d.dfix) { start(P().dict.lang || 'ar', 0, 'mistakes', 'write'); return true; }
+    if (d.dreview) { start(P().dict.lang || 'ar', 0, 'review', 'write'); return true; }
     if (d.dagain) { start(ds.lang, ds.k, ds.mode, ds.how); return true; }
     if (d.dopt !== undefined) { choose(Number(d.dopt), t); return true; }
     if (d.k !== undefined && ds) { key(d.k); return true; }

@@ -65,4 +65,45 @@ export const STORIES = [
     { e: '🤲', ar: 'قال{ت|} {n}: باسمك اللهم أموت وأحيا.', en: '{n} said the bedtime dua: Bismika Allahumma amutu wa ahya.' },
     { e: '😴🌙⭐', ar: 'تصبح{ين|} على خير يا {n}. نومًا هنيئًا!', en: 'Good night, {n}. Sweet dreams!' },
   ]},
+  { id: 'truth', e: '🥛', color: '#FA8231', ar: 'الكوب المكسور', en: 'The Broken Cup', pages: [
+    { e: '⚽🏠', ar: 'كان{ت|} {n} {تلعب|يلعب} بالكرة في المطبخ.', en: '{n} was playing ball in the kitchen.' },
+    { e: '⚽💥🥛', ar: 'طارت الكرة، فوقع كوب ماما وانكسر!', en: 'The ball flew, and Mom’s cup fell and broke!' },
+    { e: '😟🤔', ar: '{خافت|خاف} {n} وفكّر{ت|}: هل أخبر ماما؟', en: '{n} felt scared and thought: should I tell Mom?' },
+    { e: '🗣️👩', ar: 'ذهب{ت|} {n} إلى ماما وقال{ت|}: أنا كسرت الكوب، أنا {آسفة|آسف}.', en: '{n} went to Mom and said: I broke the cup. I am sorry.' },
+    { e: '🤗💛', ar: 'عانقت ماما {n} وقالت: شكرًا لأنك قلت الصدق.', en: 'Mom hugged {n} and said: thank you for telling the truth.' },
+    { e: '🧹✨', ar: 'نظّفا المكان معًا. الصدق يجعل القلب مرتاحًا!', en: 'They cleaned up together. Telling the truth makes our heart feel light!' },
+  ]},
+  { id: 'salam', e: '👋', color: '#0FB9B1', ar: 'السلام عليكم', en: 'Assalamu Alaikum', pages: [
+    { e: '🏫🎒', ar: 'وصل{ت|} {n} إلى المدرسة في الصباح.', en: '{n} arrived at school in the morning.' },
+    { e: '👋😊', ar: 'قال{ت|} {n} {لصديقتها|لصديقه}: السلام عليكم!', en: '{n} said to a friend: Assalamu alaikum!' },
+    { e: '😄🤝', ar: 'جاء الرد مع ابتسامة: وعليكم السلام ورحمة الله!', en: 'The answer came with a smile: Wa alaikum assalam wa rahmatullah!' },
+    { e: '🏡👵', ar: 'وفي الطريق إلى البيت، {رأت|رأى} {n} الجارة الكبيرة.', en: 'On the way home, {n} saw the kind old lady next door.' },
+    { e: '👋👵', ar: '{سلّمت|سلّم} {n} عليها، فقالت الجارة: الله يحفظك!', en: '{n} said salam to her, and she said: may Allah protect you!' },
+    { e: '💛✨', ar: 'السلام ينشر المحبة بين الناس.', en: 'Salam spreads love between people.' },
+  ]},
+  { id: 'helper', e: '🧺', color: '#E056FD', ar: 'المساعد الصغير', en: 'The Little Helper', pages: [
+    { e: '🧺😮‍💨', ar: 'كانت ماما متعبة، وعندها عمل كثير.', en: 'Mom was tired and had lots of work to do.' },
+    { e: '💡😊', ar: 'قال{ت|} {n}: سأساعدك يا ماما!', en: '{n} said: I will help you, Mom!' },
+    { e: '🧸📦', ar: '{رتّبت|رتّب} {n} الألعاب في الصندوق.', en: '{n} put the toys away in the box.' },
+    { e: '🍽️', ar: 'ثم {وضعت|وضع} الصحون على الطاولة.', en: 'Then {n} set the plates on the table.' },
+    { e: '💐💧', ar: 'و{سقت|سقى} الزهور بالماء.', en: 'And watered the flowers.' },
+    { e: '🤗💛', ar: 'قالت ماما: جزاك الله خيرًا يا {n}!', en: 'Mom said: JazakAllahu khayran, {n}!' },
+    { e: '✨', ar: 'مساعدة الوالدين عمل يحبه الله.', en: 'Helping our parents is something Allah loves.' },
+  ]},
 ];
+
+// A question after "The end": three pictures, the first one is right (the screen mixes them).
+// Same {n} and {fem|masc} rules as the stories.
+export const STORY_Q = {
+  bismillah: { ar: 'ماذا {قالت|قال} {n} قبل الأكل؟', en: 'What did {n} say before eating?', o: [['🍽️', 'بسم الله', 'Bismillah'], ['😴', 'تصبح على خير', 'Good night'], ['👋', 'مع السلامة', 'Goodbye']] },
+  carrot: { ar: 'ماذا فعل بندق بالجزرة؟', en: 'What did Bunduq do with the carrot?', o: [['🤝', 'شاركها مع أصدقائه', 'He shared it'], ['🙈', 'خبّأها', 'He hid it'], ['🗑️', 'رماها', 'He threw it away']] },
+  cat: { ar: 'ماذا أحضرت ليلى للقطة؟', en: 'What did Layla bring the cat?', o: [['💧', 'ماء', 'Water'], ['⚽', 'كرة', 'A ball'], ['🧸', 'دبدوب', 'A teddy bear']] },
+  lion: { ar: 'من ساعد الأسد؟', en: 'Who helped the lion?', o: [['🐭', 'الفأر', 'The mouse'], ['🐘', 'الفيل', 'The elephant'], ['🐦', 'العصفور', 'The bird']] },
+  race: { ar: 'من فاز بالسباق؟', en: 'Who won the race?', o: [['🐢', 'السلحفاة', 'The tortoise'], ['🐇', 'الأرنب', 'The hare'], ['🐱', 'القطة', 'The cat']] },
+  ant: { ar: 'ماذا كانت النملة تجمع في الصيف؟', en: 'What did the ant collect in summer?', o: [['🌾', 'الحبوب', 'Grain'], ['🪨', 'الحجارة', 'Stones'], ['🍃', 'الأوراق', 'Leaves']] },
+  raindrop: { ar: 'إلى أين صعدت القطرة؟', en: 'Where did the little drop go up to?', o: [['☁️', 'إلى السماء', 'Up to the sky'], ['🏠', 'إلى البيت', 'Into a house'], ['🌳', 'إلى الشجرة', 'Into a tree']] },
+  night: { ar: 'ماذا {فعلت|فعل} {n} قبل النوم؟', en: 'What did {n} do before bed?', o: [['🪥', 'نظّف{ت|} أسنان{ها|ه}', 'Brushed teeth'], ['🍦', 'أكل{ت|} المثلجات', 'Ate ice cream'], ['⚽', 'لعب{ت|} بالكرة', 'Played ball']] },
+  truth: { ar: 'ماذا {فعلت|فعل} {n} بعد أن انكسر الكوب؟', en: 'What did {n} do after the cup broke?', o: [['🗣️', 'قال{ت|} الصدق', 'Told the truth'], ['🙈', '{اختبأت|اختبأ}', 'Hid'], ['🏃', 'هرب{ت|}', 'Ran away']] },
+  salam: { ar: 'ماذا نقول عندما نلتقي بالناس؟', en: 'What do we say when we meet people?', o: [['👋', 'السلام عليكم', 'Assalamu alaikum'], ['😴', 'تصبح على خير', 'Good night'], ['🍽️', 'بسم الله', 'Bismillah']] },
+  helper: { ar: 'كيف {ساعدت|ساعد} {n} ماما؟', en: 'How did {n} help Mom?', o: [['🧸', '{رتّبت|رتّب} الألعاب', 'Put the toys away'], ['📺', '{شاهدت|شاهد} التلفاز', 'Watched TV'], ['😴', '{نامت|نام}', 'Went to sleep']] },
+};
