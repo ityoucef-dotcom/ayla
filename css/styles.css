@@ -1046,3 +1046,12 @@ body.calm .sheetbox, body.calm .ntoast, body.calm .wdot, body.calm .stars b.roll
 .gacts { display: flex; gap: 14px; }
 .gacts .tbtn { width: 60px; height: 60px; font-size: 26px; background: #fff; border-radius: 20px; }
 .gacts .tbtn.sure { background: #ff6b6b; color: #fff; }
+
+/* v5.2 · updates */
+.upbar { position: fixed; bottom: calc(var(--safe-b) + 14px); inset-inline: 0; margin: 0 auto; width: max-content; max-width: 92vw; z-index: 60;
+  display: flex; align-items: center; gap: 8px; padding: 10px 20px; min-height: var(--tap); border-radius: 999px; font-size: 18px;
+  background: linear-gradient(#8f5cf7, #6c3fd8); color: #fff; box-shadow: var(--clay-hi), 0 6px 0 #4b2a9e, 0 14px 24px -6px rgba(59,42,74,.4);
+  animation: sheetup .5s var(--spring); }
+.upbar .lbl { align-items: flex-start; }
+.qup .upmsg { margin: 0; font-weight: 700; }
+.qup .upmsg:empty, .pcard .upmsg:empty { display: none; }

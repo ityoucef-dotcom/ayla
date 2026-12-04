@@ -18,6 +18,8 @@ const $app = document.getElementById('app');
 let screen = S.profiles.length ? 'start' : 'onboard';
 let params = {};
 const STARS_PER_STICKER = 3;
+const APP_VERSION = '5.2.0'; // keep in step with version.json and VERSION in sw.js
+let liveVersion = null;   // the version on the website, once checked (see "updates")
 const GUEST = newProfile({ name: '', lang: 'both' });
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -117,6 +119,7 @@ function render() {
   const fn = SCREENS[screen] || SCREENS.home;
   $app.innerHTML = fn();
   $app.dataset.screen = screen;
+  showUpdateBar();
   window.scrollTo(0, 0);
   AFTER[screen]?.();
 }
@@ -618,6 +621,13 @@ const SCREENS = {
         <div class="row2"><button class="pbtn" data-action="clear-history">🧹 Clear ${pk ? esc(pk.name) + "'s" : ''} watch history</button>
           <a class="pbtn" href="./privacy.html">📄 Full privacy notice</a></div>
       </div>
+
+      <div class="pcard"><h2>🔄 Updates · التحديثات</h2>
+        <p class="muted">This app is version <b>${APP_VERSION}</b>. It looks for a new version every time it opens or comes back to the screen,
+          and shows a ✨ button on the home screen when one is ready.</p>
+        <div class="row2"><button class="pbtn primary" data-qs="update">🔄 Check for updates · تحقق من التحديثات</button></div>
+        <p class="muted upmsg"></p>
+      </div>
     </div>`;
   },
 };
@@ -913,6 +923,8 @@ function openSettings() {
       <div class="qstep"><button data-qs="lim" data-val="-1" aria-label="Less">−</button><b>${lim ? fmtMin(lim) : 'No limit · بلا حد'}</b><button data-qs="lim" data-val="1" aria-label="More">+</button></div>
       ${sw('timeWarn', '🔔', 'Tell my child 5 minutes before the end', 'تنبيه قبل النهاية بخمس دقائق')}
     </div>
+    <div class="qbox qup"><div class="qhead"><span>🔄</span><b>Version ${APP_VERSION}</b></div>
+      <button class="pbtn" data-qs="update">Check for updates · تحقق من التحديثات</button><p class="upmsg"></p></div>
     <button class="pbtn ghost" data-qs="all">All parent settings → · كل الإعدادات</button>
     <button class="gclose" data-action="sheet-close" aria-label="Close">✖</button>`);
   m.setAttribute('dir', 'ltr'); // grown-up screens read left-to-right, like the parent zone
@@ -954,6 +966,7 @@ function sheetClick(t, d) {
     persist(); sfx.tap(); openSettings(); return;
   }
   if (d.qs === 'all') { closeSheet(); go('parent'); }
+  if (d.qs === 'update') checkUpdate(true);
 }
 
 // ---------- the star counter ----------
@@ -1568,6 +1581,7 @@ document.addEventListener('touchend', (e) => {
 // ---------- parent panel actions ----------
 const PK = () => S.profiles.find((p) => p.id === params.pk);
 function parentClick(t, d) {
+  if (d.qs === 'update') return checkUpdate(true);
   const pk = PK();
   if (d.pk) { readParentInputs(); params.pk = d.pk; persist(); render(); return; }
   const seg = t.closest('[data-seg]');
@@ -1837,6 +1851,54 @@ onVoices(() => { if (screen === 'parent') render(); });
 setRate(P().rate);
 persist();
 render();
+
+// ---------- updates ----------
+// version.json on the website says which version is live. When it differs from this copy, a ✨ button appears on
+// the home screen; tapping it clears the old app files (never the children's progress, saved videos or drawings)
+// and reloads. Checked when the app opens, whenever it comes back to the screen, and every 30 minutes.
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+async function checkUpdate(manual = false) {
+  const show = (html) => document.querySelectorAll('.upmsg').forEach((m) => { m.innerHTML = html; });
+  if (manual) show('⏳ Checking… · جارٍ التحقق');
+  try {
+    const r = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    liveVersion = (await r.json()).version;
+  } catch {
+    if (manual) show('📶 No internet – try again later · لا يوجد إنترنت');
+    return;
+  }
+  if (newer(liveVersion, APP_VERSION)) {
+    if (manual) show(`✨ Version <b>${esc(liveVersion)}</b> is ready. <button class="pbtn primary" data-qs="apply-update">Update now · حدّث الآن</button>`);
+    showUpdateBar();
+  } else if (manual) show(`✅ You have the latest version (${APP_VERSION}) · لديك أحدث نسخة`);
+}
+function showUpdateBar() {
+  document.querySelector('.upbar')?.remove();
+  if (!liveVersion || !newer(liveVersion, APP_VERSION) || !['home', 'start'].includes(screen)) return; // never in the middle of a lesson
+  const b = document.createElement('button');
+  b.className = 'upbar clay';
+  b.dataset.qs = 'apply-update';
+  b.innerHTML = `✨ ${label('New update – tap to get it', 'تحديث جديد – اضغط هنا')}`;
+  document.body.appendChild(b);
+}
+async function applyUpdate() {
+  document.querySelectorAll('.upbar, .upmsg').forEach((x) => { x.textContent = '⏳ …'; });
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.update();
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.startsWith('ayla-v')).map((k) => caches.delete(k))); // old app files only
+  } catch { /* no service worker: a plain reload is enough */ }
+  location.reload();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-qs="apply-update"]');
+  if (b) { e.stopPropagation(); applyUpdate(); }
+}, true);
+setTimeout(() => checkUpdate(), 3000);
+setInterval(() => checkUpdate(), 30 * 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 
 const canSW = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.search.includes('sw'));
 if (canSW) navigator.serviceWorker.register('./sw.js').catch(() => {});
