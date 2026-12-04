@@ -47,6 +47,15 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   The first language is shown big, spoken first and sets the direction (Arabic-first = right-to-left); each line keeps its own
   direction and names are isolated so punctuation stays put; the back arrow mirrors, video controls don't.
   Number cards can show 1 2 3, ١ ٢ ٣ or both.
+- **v4.5 learning that grows**: everything a child does is kept day by day on the device (minutes per section, answers right
+  first time, finished lessons) → a **weekly report** in the parent zone (time by section, % learning vs videos, strong skills,
+  skills to practise, copyable summary). Every finished lesson plants a flower in the child's **garden**; 20 **badges** for
+  things learned (never for time spent); **days this week** (7 dots) instead of a streak that drops to 1; a **daily plan**
+  of three small steps for 5–12 that ends with "All done for today" and an idea away from the screen. **Spaced review**: a word
+  spelled wrong comes back in Listen & Write after 1, 3 and 7 days ("Review today"). 2–4: a wrong tap gets a soft sound and
+  the right picture glows straight away. **Study corner for 8–12** (`js/school.js`, `js/school-data.js`): 8 reading passages
+  with questions (4 Arabic, 4 English), 40 grammar questions with explanations, fractions made fresh each time (pictures,
+  comparing, adding, "a quarter of 20"), and the seerah in six short chapters in both languages.
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.

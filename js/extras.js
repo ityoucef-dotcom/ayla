@@ -7,7 +7,7 @@ const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0;
 const AR_DIGITS = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
 export function createExtras(ctx) {
-  const { P, esc, label, topbar, say, speakPair, sfx, buzz, confetti, addStar, kid, g, wantAr, wantEn, go, LEARN_TOPICS, praise, nameEn } = ctx;
+  const { P, esc, label, topbar, say, speakPair, sfx, buzz, confetti, addStar, kid, g, wantAr, wantEn, go, LEARN_TOPICS, praise, nameEn, track, gameRight, tier } = ctx;
   let st = {};      // state of the current screen
   let storyId = null, page = 0;
   let drawing = null; // canvas state kept while on the draw screen
@@ -187,7 +187,7 @@ export function createExtras(ctx) {
     while (s.n[st.pos] === -1) st.pos++;
     if (st.pos >= s.n.length) {
       st.song = null; st.along = false;
-      confetti(); sfx.win(); addStar();
+      confetti(); sfx.win(); addStar(); track.lesson('music');
       ctx.render();
       speakPair(`${g('أحسنتِ', 'أحسنت')}! ${g('عزفتِ', 'عزفت')} الأغنية كلها`, 'Well done! You played the whole song!');
       return;
@@ -256,7 +256,7 @@ export function createExtras(ctx) {
     if (!s) return;
     const tok = ++readTok;
     if (page >= s.pages.length) {
-      if (!st.rewarded) { st.rewarded = true; addStar(); confetti(24); sfx.win(); }
+      if (!st.rewarded) { st.rewarded = true; addStar(); confetti(24); sfx.win(); track.lesson('story'); }
       st.auto = false;
       return speakPair('النهاية', 'The end');
     }
@@ -355,6 +355,8 @@ export function createExtras(ctx) {
       st.done = true;
       btn.classList.add('right');
       if (st.kind === 'shadow') document.querySelector('.shadow')?.classList.add('lit');
+      if (!st.tries) track.answer(st.kind, true);
+      gameRight(st.kind);
       sfx.win(); confetti(); addStar(); buzz(20);
       const [ar, en] = praise();
       const o = st.opts[k];
@@ -365,11 +367,13 @@ export function createExtras(ctx) {
       const kind = st.kind;
       st.timer = setTimeout(() => { if (st.kind === kind) round(kind); }, 2600);
     } else {
+      if (!st.tries) track.answer(st.kind, false);
       st.tries++;
       btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
       sfx.oops(); buzz(60);
       speakPair(g('حاولي مرة أخرى', 'حاول مرة أخرى'), 'Try again!');
-      if (st.tries >= 2) document.querySelectorAll('#qopts .choice')[st.answer]?.classList.add('hint');
+      // 2–4 get the answer shown after one miss, older children after two
+      if (st.tries >= (tier() === 'tiny' ? 1 : 2)) document.querySelectorAll('#qopts .choice')[st.answer]?.classList.add('hint');
     }
   }
   function countTap(k, btn) {

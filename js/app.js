@@ -7,6 +7,8 @@ import { openPlayer, closePlayer, isPlayerOpen } from './player.js';
 import { createDictation } from './dictation.js';
 import { DICT_LEVELS } from './dictation-data.js';
 import { setScene } from './scenes.js';
+import * as GR from './growth.js';
+import { createSchool } from './school.js';
 import { refresh as refreshSaved, savedList, saveBlob, saveFromUrl, removeSaved, storageInfo, askPersist, cacheEverything, fmtSize } from './media.js';
 
 const S = load();
@@ -49,7 +51,7 @@ function iso(html) {
 function label(en, ar, cls = '') {
   const l = P().lang;
   // each line carries its own direction, so "Good evening, Ayla!" keeps its "!" at the end inside an Arabic page, and the other way round
-  const A = (tag) => `<${tag} lang="ar" dir="rtl">${iso(esc(ar))}</${tag}>`, E = (tag) => `<${tag} lang="en" dir="ltr">${iso(esc(en))}</${tag}>`;
+  const A = (tag) => `<${tag} lang="ar" dir="rtl"><span class="arx">${iso(esc(ar))}</span></${tag}>`, E = (tag) => `<${tag} lang="en" dir="ltr">${iso(esc(en))}</${tag}>`;
   if (l === 'ar') return `<span class="lbl ${cls}">${A('b')}</span>`;
   if (l === 'en') return `<span class="lbl ${cls}">${E('b')}</span>`;
   return `<span class="lbl ${cls}">${uiAr() ? A('b') + E('small') : E('b') + A('small')}</span>`;
@@ -122,7 +124,37 @@ function go(name, p = {}) {
   render();
 }
 
+// ---------- growth: what the child learns (see growth.js) ----------
+GR.setTopicSizes(Object.fromEntries(LEARN_TOPICS.map((t) => [t.id, t.items.length])));
+const real = () => P() !== GUEST;
+const track = {
+  answer(skill, ok) { if (!real()) return; GR.answer(P(), skill, ok); persist(); },
+  lesson(kind) { if (!real()) return; const b = GR.lesson(P(), kind); persist(); celebrate(b); },
+  reviewMiss(lang, w) { if (real()) GR.reviewMiss(P(), lang, w); },
+  reviewHit(lang, w) { if (real()) GR.reviewHit(P(), lang, w); },
+  due: (lang) => GR.dueReviews(P(), lang),
+  week: () => GR.weekDays(P()),
+};
+// 2–4: a wrong tap gets a soft "boop", not a sad sound
+const oops = () => (tier() === 'tiny' ? sfx.tap() : sfx.oops());
+// a game counts as a finished lesson every 5 rounds solved (with or without a second try)
+const gameRun = {};
+function gameRight(kind) { gameRun[kind] = (gameRun[kind] || 0) + 1; if (gameRun[kind] % 5 === 0) track.lesson('game'); }
+function celebrate(list) {
+  if (!list?.length || tier() === 'tiny') return; // 2–4: no badges to chase (they are still kept for later)
+  list.forEach((b, k) => setTimeout(() => showBadgeToast(b), 1900 + k * 3000));
+}
+function showBadgeToast(b) {
+  sfx.sticker();
+  const t = document.createElement('div');
+  t.className = 'sticker-toast badge-toast';
+  t.innerHTML = `<span>${b.e}</span>${label('New badge!', 'وسام جديد!')}<small>${label(b.en, b.ar, 'tiny')}</small>`;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
+
 const dict = createDictation({
+  track,
   P, esc, label, topbar, persist, say, sfx, buzz, confetti, go, kid, g, touchStreak, render: () => render(),
   addStars: (n) => { for (let k = 0; k < n; k++) addStar(true); },
   playVideo(id) { // "watch the lesson" from a Listen & Write rule card
@@ -131,8 +163,14 @@ const dict = createDictation({
   },
 });
 
+const school = createSchool({
+  P, esc, label, topbar, say, sfx: { ...sfx, oops: () => oops() }, buzz, confetti, go, track, wantAr, wantEn, uiAr,
+  persist, addStar: () => addStar(true), render: () => render(),
+});
+
 const extras = createExtras({
-  P, esc, label, topbar, say, speakPair, sfx, buzz, confetti, go, kid, g, wantAr, wantEn, LEARN_TOPICS, nameEn,
+  track, gameRight, tier: () => tier(),
+  P, esc, label, topbar, say, speakPair, sfx: { ...sfx, oops: () => oops() }, buzz, confetti, go, kid, g, wantAr, wantEn, LEARN_TOPICS, nameEn,
   addStar: () => addStar(), praise: () => pick(PRAISE()), render: () => render(),
 });
 
@@ -173,7 +211,7 @@ const SCREENS = {
       <section class="who">
         ${S.profiles.map((p) => `<button class="whoc" data-pick="${p.id}">
           <span class="wav">${p.avatar}</span><b ${/[؀-ۿ]/.test(p.nameAr || p.name) ? 'lang="ar"' : ''}>${esc(p.nameAr || p.name)}</b>
-          <small>⭐ ${p.stars}${p.streak.count > 1 ? ` · 🔥 ${p.streak.count}` : ''}</small></button>`).join('')}
+          <small>${tierOf(p) === 'tiny' ? '🌱'.repeat(Math.min(3, 1 + Math.floor(GR.grow(p).lessons / 10))) : `⭐ ${p.stars}${GR.weekDays(p) ? ` · 📅 ${GR.weekDays(p)}/7` : ''}`}</small></button>`).join('')}
         <button class="whoc add" data-go="onboard"><span class="wav">➕</span><b lang="ar">طفل جديد</b><small>New child</small></button>
       </section>
       <p class="hint">بسم الله · Bismillah</p>
@@ -202,9 +240,10 @@ const SCREENS = {
     return `${topbar()}
       <section class="hello">
         <div class="wiggle">${mascot('happy', 86)}</div>
-        <div class="bubble" data-action="greet">${label(`${gEn}, ${nameEn()}!`, `${gAr} يا ${kid()}!`)}${P().streak.count > 1 ? `<span class="streak">🔥 ${P().streak.count}</span>` : ''}</div>
+        <div class="bubble" data-action="greet">${label(`${gEn}, ${nameEn()}!`, `${gAr} يا ${kid()}!`)}${weekBadge()}</div>
         <button class="wotd" data-action="wotd" aria-label="Word of the day"><span class="we">${w.e}</span><span class="wl">${label('Word of the day', 'كلمة اليوم', 'tiny')}${label(w.en, w.ar)}</span></button>
       </section>
+      ${planCard()}
       <section class="htiles">
         ${tiles.map(([id, e, en, ar, c, cls = ''], k) => `
           <button class="htile ${cls}" style="--c:${c};--d:${(k % 4) * 0.4}s" data-go="${id}" data-say-ar="${ar}" data-say-en="${en}">
@@ -321,7 +360,16 @@ const SCREENS = {
     const st = P().stars;
     const unlocked = Math.min(STICKERS.length, Math.floor(st / STARS_PER_STICKER));
     const next = STARS_PER_STICKER - (st % STARS_PER_STICKER);
+    const got = real() ? GR.grow(P()).badges : [];
     return `${topbar(label('My stickers', 'ملصقاتي'))}
+      <h2 class="shead">${label('My garden', 'حديقتي')}</h2>
+      <section class="garden big" aria-label="My garden">${gardenHtml(GR.plants(P()))}</section>
+      <p class="sticker-hint">${label('Every lesson you finish plants a flower 🌷', 'كل درس تنهيه يزرع زهرة 🌷', 'tiny')}</p>
+      <h2 class="shead">${label('My badges', 'أوسمتي')} <small>${got.length}/${GR.BADGES.length}</small></h2>
+      <section class="badges">
+        ${GR.BADGES.map((b) => `<div class="badge ${got.includes(b.id) ? 'got' : ''}"><span class="bge">${b.e}</span>${label(b.en, b.ar, 'tiny')}</div>`).join('')}
+      </section>
+      <h2 class="shead">${label('My stickers', 'ملصقاتي')}</h2>
       <p class="sticker-hint">⭐ ${st} · ${unlocked < STICKERS.length ? `${'⭐'.repeat(next)} ➜ 🎁` : '🏆'}</p>
       <section class="stickers">
         ${STICKERS.map((s, k) => `<button class="sticker ${k < unlocked ? 'got' : ''}" data-sticker="${k}">${k < unlocked ? s : '❓'}</button>`).join('')}
@@ -342,6 +390,7 @@ const SCREENS = {
 
   ...dict.screens,
   ...extras.screens,
+  ...school.screens,
 
   parent() {
     const pk = S.profiles.find((p) => p.id === params.pk) || S.profiles.find((p) => p.id === S.current) || S.profiles[0];
@@ -412,6 +461,8 @@ const SCREENS = {
         <div class="row2"><button class="pbtn" data-action="bonus">+30 min today</button><button class="pbtn danger" data-action="reset-child">Reset progress</button></div>
         <button class="pbtn danger" data-action="delete-child">🗑 Delete ${esc(pk.name)}</button>
       </div>` : ''}
+
+      ${pk ? weeklyCard(pk) : ''}
 
       ${pk ? `<div class="pcard"><h2>⏱ ${esc(pk.name)} – screen time · وقت الشاشة</h2>
         <p><b>${fmtMin(used)}</b> used today${allowed !== Infinity ? ` of <b>${fmtMin(Math.round(allowed / 60))}</b>` : ''}.</p>
@@ -531,6 +582,8 @@ const SCREENS = {
 const AFTER = {
   parent() { fillStorage(); },
   card() {
+    const tp = LEARN_TOPICS.find((x) => x.id === params.topic);
+    if (tp && real()) { const b = GR.seenCard(P(), tp.id, params.i || 0, tp.items.length); persist(); celebrate(b); }
     const tok = ++cardTok;
     Promise.resolve(sayCard()).then(() => {
       if (!cardAuto || tok !== cardTok || screen !== 'card') return;
@@ -618,11 +671,13 @@ function homeTiny() {
         <button class="htile" style="--c:${c};--d:${(k % 4) * 0.4}s" data-go="${id}" data-say-ar="${ar}" data-say-en="${en}" aria-label="${en} · ${ar}">
           <span class="hbadge"><span class="he">${e}</span></span>${label(en, ar)}
         </button>`).join('')}
-    </section>`;
+    </section>
+    ${gardenStrip()}`;
 }
 // 8–12: "continue where you stopped", then every section as a compact list the child can read
 const SECTIONS = {
   dmap: ['✍️', 'Listen & Write', 'استمع واكتب', '#4b7bec'],
+  study: ['🎓', 'Study', 'ادرس', '#2d98da'],
   videos: ['🎬', 'Videos', 'فيديو', '#ff6b6b'],
   learn: ['🦁', 'Learn', 'تعلّم', '#ff9f43'],
   islam: ['🕌', 'Islam', 'إسلامي', '#10ac84'],
@@ -640,16 +695,100 @@ function homeJunior() {
   const w = wordOfDay();
   return `${topbar()}
     <section class="jhead">
-      <div class="bubble" data-action="greet">${label(`${gEn}, ${nameEn()}!`, `${gAr} يا ${kid()}!`)}${P().streak.count > 1 ? `<span class="streak">🔥 ${P().streak.count}</span>` : ''}</div>
+      <div class="bubble" data-action="greet">${label(`${gEn}, ${nameEn()}!`, `${gAr} يا ${kid()}!`)}${weekBadge()}</div>
       <button class="wotd" data-action="wotd" aria-label="Word of the day"><span class="we">${w.e}</span><span class="wl">${label('Word of the day', 'كلمة اليوم', 'tiny')}${label(w.en, w.ar)}</span></button>
     </section>
     <button class="jcont" style="--c:${c}" data-go="${last}" data-say-ar="${ar}" data-say-en="${en}">
       <span class="jce">${e}</span><span class="jct">${label('Continue', 'تابِع', 'tiny')}${label(en, ar)}</span><span class="jgo">${BACK_ARROW}</span>
     </button>
+    ${planCard()}
     <section class="jtiles">
       ${ids.map((id) => { const [ie, ien, iar, ic] = SECTIONS[id]; return `<button class="jtile" style="--c:${ic}" data-go="${id}" data-say-ar="${iar}" data-say-en="${ien}">
         <span class="jte">${ie}</span>${label(ien, iar)}</button>`; }).join('')}
     </section>`;
+}
+
+// ---------- gentle streak, daily plan, garden ----------
+// "days this week" (out of 7) instead of a streak that drops back to 1 after one missed day
+function weekBadge() {
+  if (tier() === 'tiny' || !real()) return '';
+  const dots = GR.weekDots(P());
+  const n = dots.filter(Boolean).length;
+  return n ? `<span class="streak week" title="${n}/7">${dots.map((on) => `<i class="${on ? 'on' : ''}"></i>`).join('')}</span>` : '';
+}
+// three small steps a day; when they are done the app says so and suggests something away from the screen
+function planCard() {
+  if (!real()) return '';
+  const items = GR.plan(P(), tier());
+  if (!items.length) return '';
+  const all = items.every((x) => x.done);
+  if (all) {
+    return `<section class="plan done" data-action="plan-done">
+      <span class="pdone">🌙</span>
+      <div>${label('All done for today!', 'أنهيت خطة اليوم!')}
+      <small>${label('Great job today! Time to play outside, read with family or help at home.', `${g('أحسنتِ', 'أحسنتَ')} اليوم! وقت اللعب في الخارج أو القراءة مع العائلة أو المساعدة في البيت.`, 'tiny')}</small></div>
+    </section>`;
+  }
+  return `<section class="plan">
+    <div class="plan-h">${label("Today's plan", 'خطة اليوم', 'tiny')}<span class="plan-n">${items.filter((x) => x.done).length}/${items.length}</span></div>
+    <div class="plan-items">${items.map((x) => `<button class="plan-i ${x.done ? 'ok' : ''}" data-go="${x.go}" data-say-ar="${x.ar}" data-say-en="${x.en}">
+      <span class="pe">${x.done ? '✅' : x.e}</span>${label(x.en, x.ar, 'tiny')}</button>`).join('')}</div>
+  </section>`;
+}
+function gardenHtml(list, max = Infinity) {
+  const shown = list.slice(-max);
+  return shown.length ? shown.map((e, k) => `<span class="plant ${e === '🌳' || e === '🌴' ? 'tree' : ''}" style="--k:${k % 5}">${e}</span>`).join('')
+    : '<span class="plant seed">🌱</span>';
+}
+// 2–4: the garden at the bottom of the home screen – something that grows, with no numbers
+function gardenStrip() {
+  if (!real()) return '';
+  return `<section class="garden strip" aria-label="My garden">${gardenHtml(GR.plants(P()), 14)}</section>`;
+}
+
+// ---------- weekly report (parent zone) ----------
+function skillName(k) {
+  const [a, b] = k.split(':');
+  const topic = (id) => LEARN_TOPICS.find((t) => t.id === id)?.en || id;
+  const lang = (l) => (l === 'ar' ? 'Arabic' : 'English');
+  return {
+    find: () => `Find it – ${topic(b)}`, dict: () => `${lang(b)} spelling`, review: () => `${lang(b)} spelling review`,
+    gram: () => `${lang(b)} grammar`, count: () => 'Counting', sounds: () => 'Animal & vehicle sounds', shadow: () => 'Shapes & shadows',
+    math: () => 'Math', frac: () => 'Fractions', read: () => `Reading (${lang(b)})`, seerah: () => 'Seerah',
+  }[a]?.() || k;
+}
+function weeklyCard(pk) {
+  const r = GR.report(pk);
+  const max = Math.max(60, ...r.days.map((x) => x.total));
+  const pct = r.total ? Math.round((r.learning / r.total) * 100) : 0;
+  const wd = new Intl.DateTimeFormat('en', { weekday: 'short' });
+  const bar = ({ key, d, total }) => `<div class="wkday"><div class="wkbar" title="${fmtMin(Math.round(total / 60))}">
+      ${Object.entries(d.m).map(([sec, v]) => `<i style="height:${(v / max) * 100}%;background:${GR.SECTION_NAMES[sec]?.[2] || '#ccc'}"></i>`).join('')}</div>
+      <small>${wd.format(new Date(key + 'T12:00'))}</small><small>${total >= 60 ? Math.round(total / 60) : ''}</small></div>`;
+  const chips = (list) => list.map(([k, rate, n]) => `<span class="mist">${esc(skillName(k))} <small>${Math.round(rate * 100)}% · ${n}</small></span>`).join('');
+  return `<div class="pcard"><h2>📊 ${esc(pk.name)} – this week · هذا الأسبوع</h2>
+    <div class="wkchart">${r.days.map(bar).join('')}</div>
+    <div class="wklegend">${Object.entries(GR.SECTION_NAMES).filter(([k]) => r.sec[k]).map(([k, [en, , c]]) => `<span><i style="background:${c}"></i>${en} ${fmtMin(Math.round(r.sec[k] / 60))}</span>`).join('')}</div>
+    <div class="stats">
+      <span><b>${fmtMin(Math.round(r.total / 60))}</b>⏱ in the app</span><span><b>${pct}%</b>🧠 learning (not videos)</span>
+      <span><b>${r.lessons}</b>🌱 lessons finished</span><span><b>${r.q ? Math.round((r.ok / r.q) * 100) + '%' : '–'}</b>🎯 right first time (${r.q})</span>
+      <span><b>${GR.weekDays(pk)}/7</b>📅 days with learning</span><span><b>${r.stars}</b>⭐ stars</span>
+    </div>
+    ${r.total && pct < 50 && pk.age === 'big' ? '<p class="muted pnote">💡 Most of the time went to videos this week. The daily plan on the home screen suggests three short learning steps.</p>' : ''}
+    ${r.strong.length ? `<p class="muted">💪 Strong</p><div class="lvrow">${chips(r.strong)}</div>` : ''}
+    ${r.weak.length ? `<p class="muted">🌱 Needs practice</p><div class="lvrow">${chips(r.weak)}</div>` : ''}
+    ${!r.strong.length && !r.weak.length ? '<p class="muted">Skills appear here after a few answers in games, Listen &amp; Write or Study.</p>' : ''}
+    <button class="pbtn" data-action="copy-report">📋 Copy summary</button>
+  </div>`;
+}
+function reportText(pk) {
+  const r = GR.report(pk);
+  return [`${pk.name} – Ayla's World, last 7 days`,
+    `Time in the app: ${fmtMin(Math.round(r.total / 60))} (${r.total ? Math.round((r.learning / r.total) * 100) : 0}% learning)`,
+    ...Object.entries(r.sec).map(([k, v]) => `  ${GR.SECTION_NAMES[k]?.[0] || k}: ${fmtMin(Math.round(v / 60))}`),
+    `Lessons finished: ${r.lessons} · Stars: ${r.stars} · Days with learning: ${GR.weekDays(pk)}/7`,
+    r.strong.length ? `Strong: ${r.strong.map(([k]) => skillName(k)).join(', ')}` : '',
+    r.weak.length ? `Needs practice: ${r.weak.map(([k]) => skillName(k)).join(', ')}` : ''].filter(Boolean).join('\n');
 }
 
 // ---------- word of the day (same word all day, a new one tomorrow) ----------
@@ -788,6 +927,7 @@ function addStar(quiet = false) {
   const p = P();
   const before = Math.floor(p.stars / STARS_PER_STICKER);
   p.stars++;
+  if (p !== GUEST) { GR.star(p); celebrate(GR.newBadges(p)); }
   touchStreak(p);
   persist();
   const el = document.querySelector('.stars b');
@@ -859,15 +999,20 @@ function chooseFind(k, btn) {
   if (f.opts[k] === f.target) {
     f.done = true;
     btn.classList.add('right');
+    if (!f.missed) track.answer(`find:${f.topic.id}`, true); // accuracy counts the first try only…
+    gameRight('find'); // …but every finished round grows the garden
     sfx.win(); confetti(); addStar(); buzz(20);
     const [ar, en] = pick(PRAISE());
     say([...(wantAr() ? [[`${ar} يا ${kid()}!`, 'ar']] : []), ...(wantEn() ? [[`${en}, ${nameEn()}!`, 'en']] : [])]);
     findLevel++;
     game.timer = setTimeout(findRound, 2600);
   } else {
+    if (!f.missed) { f.missed = true; track.answer(`find:${f.topic.id}`, false); }
     btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
-    sfx.oops(); buzz(60);
+    oops(); buzz(60);
     speakPair(g('حاولي مرة أخرى', 'حاول مرة أخرى'), 'Try again!');
+    // 2–4: the right picture glows at once, so a mistake turns straight into a "there it is!"
+    if (tier() === 'tiny') document.querySelectorAll('#choices .choice')[f.opts.indexOf(f.target)]?.classList.add('hint');
     game.timer = setTimeout(askFind, 1800);
   }
 }
@@ -945,7 +1090,7 @@ function flipPair(k, btn) {
       gm.found++;
       speakPair(it.ar, it.en);
       if (gm.found === gm.n) {
-        sfx.win(); confetti(); addStar(); pairsLevel++;
+        sfx.win(); confetti(); addStar(); pairsLevel++; track.lesson('game');
         const [ar, en] = pick(PRAISE());
         setTimeout(() => speakPair(`${ar} يا ${kid()}!`, `${en}, ${nameEn()}!`), 900);
         game.timer = setTimeout(() => { if (screen === 'pairs') startPairs(); }, 3200);
@@ -991,6 +1136,7 @@ setInterval(() => {
   if (p.usage.date !== today()) p.usage = { date: today(), seconds: 0, bonus: 0 };
   if (document.visibilityState !== 'visible' || ['start', 'onboard', 'rest', 'parent'].includes(screen)) return;
   p.usage.seconds += 5;
+  GR.tick(p, isPlayerOpen() ? 'videos' : GR.sectionOf(screen), 5);
   persist();
   if (restDue()) {
     if (isPlayerOpen()) { // let the current video finish, but never more than 5 extra minutes
@@ -1096,13 +1242,16 @@ document.addEventListener('click', (e) => {
   if (screen === 'parent') return parentClick(t, d);
   if (dict.onClick(t, d)) return;
   if (extras.onClick(t, d)) return;
+  if (school.onClick(t, d)) return;
   sfx.tap();
   if (d.action === 'card-auto') { cardAuto = !cardAuto; if (!cardAuto) { stopVoice(); cardTok++; } render(); return; }
   if (d.action === 'card-quiz') { const tp = params.topic; go('find', { ftopic: tp, back: tp }); return; }
+  if (d.action === 'plan-done') { speakPair(g('أحسنتِ اليوم!', 'أحسنتَ اليوم!'), 'Great job today!'); confetti(18); return; }
   if (d.action === 'wotd') { const w = wordOfDay(); t.classList.remove('wobble'); void t.offsetWidth; t.classList.add('wobble'); speakPair(`كلمة اليوم: ${w.ar}`, `Word of the day: ${w.en}`); return; }
   if (d.action === 'greet') { speakPair(`أهلًا يا ${kid()}! ماذا ${g('تريدين', 'تريد')} أن ${g('تفعلي', 'تفعل')} اليوم؟`, `Hello ${nameEn()}! What would you like to do today?`); return; }
   if (d.dua) {
     const x = DUAS[Number(d.dua)];
+    if (real()) { const b = GR.heardDua(P(), Number(d.dua)); persist(); celebrate(b); }
     t.classList.remove('wobble'); void t.offsetWidth; t.classList.add('wobble');
     say([[x.ar, 'ar'], ...(wantEn() ? [[x.en, 'en']] : [])]);
     return;
@@ -1222,6 +1371,11 @@ function parentClick(t, d) {
   if (d.action === 'limit-all' && pk) {
     readParentInputs();
     if (confirm(`Use ${pk.limitMin ? fmtMin(pk.limitMin) : 'no limit'} a day for every child?`)) { S.profiles.forEach((p) => { p.limitMin = pk.limitMin; }); persist(); render(); }
+    return;
+  }
+  if (d.action === 'copy-report' && pk) {
+    const txt = reportText(pk);
+    (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => { t.textContent = '✅ Copied'; }, () => prompt('Copy this summary:', txt));
     return;
   }
   if (d.action === 'clear-history' && pk) {
@@ -1362,6 +1516,7 @@ async function offlinePack(btn) {
   const msg = document.getElementById('packMsg');
   const shell = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './js/app.js', './js/data.js', './js/store.js',
     './js/voice.js', './js/player.js', './js/media.js', './js/dictation.js', './js/dictation-data.js', './js/scenes.js', './js/extras.js', './js/stories-data.js',
+    './js/growth.js', './js/school.js', './js/school-data.js',
     './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './privacy.html'];
   const fonts = ['./fonts/fonts.css', './fonts/baloo-2-latin.woff2', './fonts/baloo-2-latin-ext.woff2', './fonts/baloo-bhaijaan-2-arabic.woff2', './fonts/baloo-bhaijaan-2-latin.woff2', './fonts/baloo-bhaijaan-2-latin-ext.woff2'];
   const pics = allVideos().map((v) => `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`);
