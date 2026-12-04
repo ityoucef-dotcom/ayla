@@ -530,7 +530,9 @@ const SCREENS = {
       </div>
 
       <div class="pcard"><h2>💾 Backup · نسخة احتياطية</h2>
-        <p class="muted">Save every child's progress (stars, levels, settings) to a file – keep it, or move it to a new phone.</p>
+        <p class="muted">Save every child's progress (stars, levels, settings) to a file – keep it, or move it to a new phone.
+        With a password the file is locked (AES-256): nobody can read the children's names or history without it. Don't lose the password – it cannot be recovered.</p>
+        <input id="bkPass" type="password" autocomplete="new-password" placeholder="🔒 Password to lock the file (optional, 6+ characters)">
         <div class="row2"><button class="pbtn" data-action="backup">💾 Save backup file</button>
         <label class="filepick small">📂 Restore<input type="file" id="restoreFile" accept=".json,application/json"></label></div>
       </div>
@@ -1436,7 +1438,7 @@ function readParentInputs() {
 }
 document.addEventListener('change', (e) => {
   if (screen !== 'parent') return;
-  if (e.target.id === 'restoreFile') return restore(e.target.files[0]);
+  if (e.target.id === 'restoreFile') { const f = e.target.files[0]; e.target.value = ''; return restore(f); } // same file can be picked again (e.g. after a wrong password)
   if (e.target.id === 'dlFile') {
     const n = e.target.files.length;
     document.getElementById('dlMsg').textContent = n ? `${n} file${n > 1 ? 's' : ''} chosen – press “Save to this device”.` : '';
@@ -1531,18 +1533,41 @@ async function offlinePack(btn) {
   btn.disabled = false;
   fillStorage();
 }
-function backup() {
-  const data = JSON.stringify({ app: 'ayla', version: 2, saved: new Date().toISOString(), state: S }, null, 1);
+// backups: plain JSON, or locked with a password (PBKDF2-SHA-256 → AES-GCM, all inside the browser; the password is never stored)
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function backupKey(pass, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function backup() {
+  const pass = document.getElementById('bkPass')?.value || '';
+  let data = JSON.stringify({ app: 'ayla', version: 2, saved: new Date().toISOString(), state: S }, null, 1);
+  if (pass) {
+    if (pass.length < 6) { alert('Please use a password of at least 6 characters.'); return; }
+    if (!crypto?.subtle) { alert('This browser cannot lock files with a password here.'); return; }
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const enc = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await backupKey(pass, salt), new TextEncoder().encode(data));
+    data = JSON.stringify({ app: 'ayla', enc: 'pbkdf2-sha256-250000/aes-256-gcm', saved: new Date().toISOString(), salt: b64(salt), iv: b64(iv), data: b64(enc) });
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  a.download = `ayla-backup-${today()}.json`;
+  a.download = `ayla-backup-${today()}${pass ? '-locked' : ''}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 async function restore(file) {
   if (!file) return;
   try {
-    const j = JSON.parse(await file.text());
+    let j = JSON.parse(await file.text());
+    if (j.enc) {
+      const pass = prompt('This backup is locked. Password:');
+      if (!pass) return;
+      try {
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(j.iv) }, await backupKey(pass, unb64(j.salt)), unb64(j.data));
+        j = JSON.parse(new TextDecoder().decode(plain));
+      } catch { throw new Error('wrong password'); }
+    }
     const st = j.state || j;
     if (!Array.isArray(st.profiles)) throw new Error('not an Ayla backup');
     if (!confirm(`Restore ${st.profiles.length} child(ren) from this backup? The progress on this device will be replaced.`)) return;

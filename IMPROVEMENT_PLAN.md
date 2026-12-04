@@ -9,6 +9,14 @@
 4. A progress report with no history.
 5. "Both languages" mode is laid out left-to-right even though Arabic leads.
 
+### Status (December 2026)
+- ✅ **Phase 1** – per-child screen time and age defaults, "other child" loophole closed, gate lock-out + PIN prompt, calm mode, self-hosted fonts, CSP, privacy notice, clear history.
+- ✅ **Phase 2** – three age groups with their own home screens, 2–4 video end choice, main/learning language split, RTL/bidi fixes, digit setting.
+- ✅ **Phase 3** – daily history + weekly report, skill tracking, badges, garden, gentle streak, daily plan, spaced review, Study corner (reading, grammar, fractions, seerah), gentle feedback for 2–4, Arabic type scale.
+- 🟡 **Phase 4** – done: password-locked backups, signed Play Store build (when the secrets are added), `STORE_CHECKLIST.md`.
+  Needs your decisions: developer accounts, licensed video and voice for a public release, bundling files inside the apps, an iOS build on a Mac, optional sync and classroom mode.
+- Not done yet: recording the new lines with the human voice (the recording service could not be reached from the build machine), real-device testing, per-section on/off and approval queue for videos, school-day/weekend schedules.
+
 ---
 
 ## 1. Gap analysis
