@@ -1,5 +1,5 @@
 // Offline shell for Ayla's World. Bump VERSION on every release.
-const VERSION = 'ayla-v5.1.0';
+const VERSION = 'ayla-v5.2.0'; // keep in step with version.json and APP_VERSION in js/app.js
 const MEDIA = 'ayla-media-cache';   // video pictures (kept across versions)
 const PACK = 'ayla-offline-pack';   // filled by "Make the app work offline" in the parent zone (kept)
 const SHELL = [
@@ -23,9 +23,12 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   // app files: network first (fresh when online), cache when offline
   if (url.origin === location.origin) {
-    e.respondWith(fetch(e.request).then((r) => {
-      const copy = r.clone();
-      caches.open(VERSION).then((c) => c.put(e.request, copy));
+    // app code is always checked with the website (a quick "not changed" answer when nothing is new), so an update
+    // is never hidden behind the browser's own copy; recordings and pictures may use that copy
+    const code = e.request.mode === 'navigate' || /\.(html|js|css|json|webmanifest)$/.test(url.pathname);
+    if (url.pathname.endsWith('/version.json')) return; // always straight from the website
+    e.respondWith(fetch(code ? new Request(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : e.request).then((r) => {
+      if (r.ok && r.status === 200) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
       return r;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
     return;

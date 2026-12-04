@@ -69,6 +69,11 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   watched videos, and a star for watching one to the end (once per video, at most 3 a day). **Draw** → ↶ undo
   (15 steps, clear can be undone) and **📒 My drawings**, a gallery kept on the device (IndexedDB, 30 per child).
   The Study corner's code loads only when an 8–12 child opens it.
+- **v5.2 updates**: the app checks `version.json` when it opens, when it comes back to the screen and every 30 minutes.
+  When a newer version is live, a ✨ "New update" button appears on the home screen (never inside a lesson); one tap
+  clears the old app files (not progress, saved videos or drawings) and reloads. Parents can also tap **🔄 Check for
+  updates** in quick settings or the parent zone. **To release a version:** raise the number in `version.json`,
+  `APP_VERSION` in `js/app.js` and `VERSION` in `sw.js`.
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.
