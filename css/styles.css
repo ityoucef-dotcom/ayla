@@ -847,3 +847,137 @@ body.tier-tiny .tile-emoji { font-size: 72px; }
 .pie { display: block; }
 /* Arabic letters look smaller than Latin ones at the same size: give them a little more room */
 .arx { font-size: 1.08em; line-height: 1.2; }
+
+/* =====================================================================
+   v5 · storybook clay design system
+   Tokens first, then the parts that use them. Every animation below moves only
+   transform and opacity (the GPU does those), never width, top or margin.
+   ===================================================================== */
+:root {
+  /* soft-3D "clay": a light top edge, a darker bottom inside, and two soft shadows under it */
+  --clay-hi: inset 0 3px 0 rgba(255,255,255,.55);
+  --clay-lo: inset 0 -5px 0 rgba(0,0,0,.10);
+  --clay-drop: 0 6px 0 rgba(59,42,74,.13), 0 14px 24px -6px rgba(59,42,74,.22);
+  --clay: var(--clay-hi), var(--clay-lo), var(--clay-drop);
+  /* press: quick down, springy back up */
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --press: scale(.95) translateY(3px);
+  --tap: 52px;                 /* the smallest touch target anywhere a child taps */
+  --ar-lh: 1.45;               /* Arabic needs room above and below for the harakat */
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.1, 1.078 30.9%, 1.006 39.8%, .99 43.4%, .983 47.8%, .991 58.5%, 1.001 70.3%, 1); }
+}
+
+/* harakat never touch the line above or get cut by a tight box */
+.lbl [lang="ar"], .wwhy [lang="ar"], .wword .wv { line-height: var(--ar-lh); }
+.lbl { line-height: 1.15; }
+
+.clay { box-shadow: var(--clay); }
+
+/* tiles: warm two-stop gradient, a shine on top, darker inside edge at the bottom */
+.htile, .tile {
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(255,255,255,.38), transparent 60%),
+    linear-gradient(165deg, color-mix(in srgb, var(--c) 64%, #fff3d6) 0%, var(--c) 72%, color-mix(in srgb, var(--c) 88%, #3b2a4a) 100%);
+  box-shadow: var(--clay-hi), inset 0 -7px 0 color-mix(in srgb, var(--c) 72%, #000 10%),
+    0 7px 0 color-mix(in srgb, var(--c) 62%, #2a1d36), 0 16px 26px -8px rgba(59,42,74,.32);
+}
+.hbadge { box-shadow: inset 0 -6px 0 rgba(0,0,0,.07), inset 0 3px 0 #fff, 0 5px 0 rgba(0,0,0,.10), 0 10px 18px -6px rgba(0,0,0,.25); }
+
+/* one press feel for everything a child taps */
+.htile, .tile, .iconbtn, .stars, .wotd, .pill, .chip, .choice, .bubble[data-action], .qrow, .jtile, .jcont {
+  transition: transform .5s var(--spring);
+  will-change: auto;
+}
+.htile:active, .tile:active, .wotd:active, .jtile:active, .jcont:active { transform: var(--press); transition-duration: .08s; }
+.iconbtn:active, .stars:active, .pill:active, .chip:active, .qrow:active, .bubble[data-action]:active { transform: scale(.92); transition-duration: .08s; }
+.iconbtn, .stars, .pill { min-height: var(--tap); }
+.iconbtn { min-width: var(--tap); box-shadow: var(--clay); background: rgba(255,255,255,.92); }
+.iconbtn.lock { min-width: 46px; min-height: 46px; }
+.stars { box-shadow: var(--clay); display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(#fff, #fff8e3); }
+
+/* the star counter: a flying star lands, the pill pops, the number rolls up */
+.stars b { display: inline-block; min-width: 1ch; }
+.stars b.roll { animation: roll .45s var(--spring); }
+@keyframes roll { from { transform: translateY(70%); opacity: 0; } }
+.stars.bump { animation: bump2 .6s var(--spring); }
+@keyframes bump2 { 30% { transform: scale(1.25) rotate(-5deg); } }
+.flystar { position: fixed; z-index: 90; font-size: 40px; line-height: 1; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); will-change: transform, opacity; }
+
+/* word of the day card: tappable, with a little star while today's bonus is waiting */
+.wotd { position: relative; box-shadow: var(--clay); background: linear-gradient(#fff, #fffaf0); min-height: 72px; }
+.wotd .wl .lbl b { font-size: 22px; }
+.wdot { position: absolute; top: -8px; inset-inline-end: -6px; font-style: normal; font-size: 22px; animation: twinkle 1.8s ease-in-out infinite; }
+@keyframes twinkle { 50% { transform: scale(1.25) rotate(15deg); } }
+.bubble { box-shadow: var(--clay); }
+
+/* the bottom of the home screen: tiles fade into the meadow instead of being cut by the screen edge */
+#app[data-screen="home"] { padding-bottom: calc(var(--safe-b) + 56px); }
+#app[data-screen="home"]::after {
+  content: ''; position: fixed; inset-inline: 0; bottom: 0; height: calc(var(--safe-b) + 34px); pointer-events: none; z-index: 5;
+  background: linear-gradient(to bottom, rgba(255,244,230,0), rgba(255,244,230,.92));
+}
+.htiles { scroll-margin-bottom: 60px; }
+
+/* ---------- bottom sheets ---------- */
+.sheet { position: fixed; inset: 0; z-index: 70; background: rgba(30,20,50,.45); display: flex; align-items: flex-end; justify-content: center; animation: fadein .2s ease-out; }
+.sheet.out { animation: fadeout .2s ease-in forwards; }
+.sheet.out .sheetbox { animation: sheetdown .2s ease-in forwards; }
+@keyframes fadein { from { opacity: 0; } }
+@keyframes fadeout { to { opacity: 0; } }
+@keyframes sheetup { from { transform: translateY(100%); } }
+@keyframes sheetdown { to { transform: translateY(100%); } }
+.sheetbox { position: relative; width: min(560px, 100%); max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
+  background: linear-gradient(#fff, #fffaf2); border-radius: 34px 34px 0 0; padding: 14px 20px calc(var(--safe-b) + 22px);
+  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; animation: sheetup .42s var(--spring); }
+.grab { width: 48px; height: 6px; border-radius: 9px; background: #e6dcef; }
+.sheetbox .gclose { width: 44px; height: 44px; top: 14px; }
+.wtitle { color: #e17f00; font-size: 16px; }
+.wbig { width: 150px; height: 150px; border-radius: 40px; font-size: 96px; line-height: 1; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 30%, #fff, #fff1c9); box-shadow: var(--clay); }
+.wword { display: flex; flex-direction: column; align-items: center; }
+.wword .wv { font-size: 54px; font-weight: 800; color: var(--ink); }
+.wword [lang="en"] { font-size: 30px; color: var(--ink2); }
+.wwhy { position: relative; background: #f3f8ff; border-radius: 22px; padding: 12px 52px 12px 16px; font-size: 19px; font-weight: 700; color: var(--ink); width: 100%; text-align: start; }
+[dir="rtl"] .wwhy { padding: 12px 16px 12px 52px; }
+.wwhy p { margin: 4px 0; }
+.wwhy [lang="en"] { font-size: 16px; color: var(--ink2); }
+.iconbtn.mini { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 20px; border-radius: 16px; }
+.wwhy .iconbtn.mini:active { transform: translateY(-50%) scale(.9); }
+.pill.wstar { background: linear-gradient(#ffd85a, #feca57); box-shadow: var(--clay-hi), 0 5px 0 #d9a22b; font-size: 20px; padding: 12px 22px; }
+.pill.wstar.got { background: #e9fbf4; box-shadow: none; color: #128a69; }
+
+/* quick settings (after the grown-up check) */
+.qsheet .sheetbox { align-items: stretch; text-align: start; font-size: 16px; }
+.qsheet h2 { margin: 2px 0 2px; font-size: 22px; text-align: center; }
+.qrow { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border-radius: 18px; background: #f7f3fb; text-align: start; }
+.qrow > span:first-child { font-size: 26px; }
+.qt { flex: 1; display: flex; flex-direction: column; } .qt small { color: var(--ink2); font-weight: 700; }
+.sw { width: 52px; height: 30px; border-radius: 99px; background: #d9d0e3; position: relative; flex: none; }
+.sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .35s var(--spring); }
+.sw.on { background: #1dd1a1; } .sw.on::after { transform: translateX(22px); }
+.qbox { background: #f7f3fb; border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.qbox .qrow { background: #fff; }
+.qhead { display: flex; align-items: center; gap: 8px; } .qhead span { font-size: 24px; }
+.qav { display: flex; flex-wrap: wrap; gap: 6px; }
+.qav button { width: 52px; height: 52px; font-size: 30px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+.qav button.on { outline: 4px solid #a55eea; }
+.qbox input { font: inherit; font-size: 17px; padding: 12px; border-radius: 14px; border: 2px solid #e4dcef; background: #fff; }
+.qused { margin: 0; font-size: 28px; font-weight: 800; text-align: center; }
+.qstep { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.qstep button { width: 56px; height: 56px; border-radius: 18px; background: #fff; font-size: 30px; font-weight: 800; box-shadow: var(--clay); }
+.qstep b { flex: 1; text-align: center; font-size: 18px; }
+.pbtn.ghost { background: transparent; align-self: center; text-decoration: underline; }
+
+/* the 5-minute note */
+.ntoast { position: fixed; top: calc(var(--safe-t) + 12px); inset-inline: 0; margin: 0 auto; width: max-content; max-width: 92vw; z-index: 85;
+  background: #fff; border-radius: 22px; padding: 10px 18px; font-size: 20px; display: flex; align-items: center; gap: 8px; animation: sheetdown2 .5s var(--spring); }
+@keyframes sheetdown2 { from { transform: translateY(-140%); } }
+
+/* calm mode and "reduce motion": no flying, no spring overshoot */
+body.calm .sheetbox, body.calm .ntoast, body.calm .wdot, body.calm .stars b.roll { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sheetbox, .ntoast, .wdot, .stars b.roll, .stars.bump { animation: none !important; }
+  .htile, .tile, .iconbtn, .stars, .wotd, .pill, .chip, .choice, .qrow, .jtile, .jcont { transition: none; }
+}

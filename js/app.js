@@ -9,6 +9,7 @@ import { DICT_LEVELS } from './dictation-data.js';
 import { setScene } from './scenes.js';
 import * as GR from './growth.js';
 import { createSchool } from './school.js';
+import { WOTD } from './wotd-data.js';
 import { refresh as refreshSaved, savedList, saveBlob, saveFromUrl, removeSaved, storageInfo, askPersist, cacheEverything, fmtSize } from './media.js';
 
 const S = load();
@@ -88,7 +89,7 @@ function mascot(mood = 'happy', size = 120) {
 const BACK_ARROW = `<svg class="barrow" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" fill="none" stroke="#3b2a4a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function topbar(title = '', back = 'home') {
   const left = screen === 'home'
-    ? `<button class="iconbtn lock" data-hold="parent" aria-label="Parents (hold)">⚙️</button>
+    ? `<button class="iconbtn lock" data-hold="quick" aria-label="Parents (hold)">⚙️</button>
        <button class="iconbtn me" data-go="start" aria-label="Change child">${P().avatar}</button>`
     : `<button class="iconbtn back" data-go="${back}" aria-label="Back">${BACK_ARROW}</button>`;
   // 2–4 year-olds see no score: rewards are instant (sound, confetti, stickers), never a number to chase
@@ -103,7 +104,7 @@ function topbar(title = '', back = 'home') {
 const calm = () => !!S.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 function applyCalm() {
   document.body.classList.toggle('calm', !!S.calm);
-  setSfxVolume(S.calm ? 0.45 : 1);
+  setSfxVolume(S.sfxOn === false ? 0 : S.calm ? 0.45 : 1);
 }
 
 function render() {
@@ -120,6 +121,7 @@ function render() {
 }
 function go(name, p = {}) {
   stopGames();
+  document.querySelector('.sheet')?.remove();
   screen = name; params = p;
   render();
 }
@@ -241,7 +243,7 @@ const SCREENS = {
       <section class="hello">
         <div class="wiggle">${mascot('happy', 86)}</div>
         <div class="bubble" data-action="greet">${label(`${gEn}, ${nameEn()}!`, `${gAr} يا ${kid()}!`)}${weekBadge()}</div>
-        <button class="wotd" data-action="wotd" aria-label="Word of the day"><span class="we">${w.e}</span><span class="wl">${label('Word of the day', 'كلمة اليوم', 'tiny')}${label(w.en, w.ar)}</span></button>
+        ${wotdCard(w)}
       </section>
       ${planCard()}
       <section class="htiles">
@@ -698,7 +700,7 @@ function homeJunior() {
   return `${topbar()}
     <section class="jhead">
       <div class="bubble" data-action="greet">${label(`${gEn}, ${nameEn()}!`, `${gAr} يا ${kid()}!`)}${weekBadge()}</div>
-      <button class="wotd" data-action="wotd" aria-label="Word of the day"><span class="we">${w.e}</span><span class="wl">${label('Word of the day', 'كلمة اليوم', 'tiny')}${label(w.en, w.ar)}</span></button>
+      ${wotdCard(w)}
     </section>
     <button class="jcont" style="--c:${c}" data-go="${last}" data-say-ar="${ar}" data-say-en="${en}">
       <span class="jce">${e}</span><span class="jct">${label('Continue', 'تابِع', 'tiny')}${label(en, ar)}</span><span class="jgo">${BACK_ARROW}</span>
@@ -794,11 +796,165 @@ function reportText(pk) {
 }
 
 // ---------- word of the day (same word all day, a new one tomorrow) ----------
+// only words that have a kid-friendly fact (wotd-data.js), each word once
+let WOTD_POOL;
 function wordOfDay() {
-  const pool = LEARN_TOPICS.filter((t) => ['animals', 'fruits', 'vehicles', 'sea', 'bugs', 'veggies', 'clothes', 'things', 'weather'].includes(t.id)).flatMap((t) => t.items);
+  const pool = WOTD_POOL || (WOTD_POOL = [...new Map(LEARN_TOPICS.filter((t) => ['animals', 'fruits', 'vehicles', 'sea', 'bugs', 'veggies', 'clothes', 'things', 'weather'].includes(t.id))
+    .flatMap((t) => t.items).filter((it) => WOTD[it.en]).map((it) => [it.en, it])).values()]);
   const d = new Date();
   const n = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate();
   return pool[(n * 7919) % pool.length];
+}
+
+// the home card: the picture, "Word of the day", and the word with full harakat for early readers
+function wotdCard(w) {
+  const v = WOTD[w.en]?.v || w.ar;
+  return `<button class="wotd clay" data-action="wotd" aria-label="Word of the day"><span class="we">${w.e}</span><span class="wl">${label('Word of the day', 'كلمة اليوم', 'tiny')}${label(w.en, v)}</span>${wotdDone() ? '' : '<i class="wdot" aria-hidden="true">⭐</i>'}</button>`;
+}
+const wotdDone = () => P().wotd === today();
+
+// ---------- bottom sheets (word of the day, quick settings) ----------
+// One sheet at a time, outside #app, so opening or updating it never re-renders the home screen behind it.
+function closeSheet() {
+  const m = document.querySelector('.sheet');
+  if (!m) return;
+  m.classList.add('out');
+  setTimeout(() => m.remove(), calm() ? 0 : 220);
+}
+function openSheet(cls, html) {
+  document.querySelector('.sheet')?.remove();
+  const m = document.createElement('div');
+  m.className = `sheet ${cls}`;
+  m.setAttribute('dir', uiAr() ? 'rtl' : 'ltr');
+  m.innerHTML = `<div class="sheetbox clay" role="dialog" aria-modal="true"><i class="grab" aria-hidden="true"></i>${html}</div>`;
+  m.addEventListener('click', (e) => { if (e.target === m) closeSheet(); }); // tap outside the box
+  document.body.appendChild(m);
+  return m;
+}
+
+function openWotd() {
+  const w = wordOfDay(), x = WOTD[w.en];
+  const done = wotdDone();
+  const why = [wantAr() ? `<p lang="ar" dir="rtl">${esc(x.ar)}</p>` : '', wantEn() ? `<p lang="en" dir="ltr">${esc(x.en)}</p>` : ''];
+  if (!uiAr()) why.reverse();
+  openSheet('wsheet', `
+    <span class="lbl tiny wtitle">${label('Word of the day', 'كلمة اليوم', 'tiny')}</span>
+    <button class="wbig" data-action="wotd-hear" aria-label="Hear the word">${w.e}</button>
+    <div class="wword">${wantAr() ? `<b lang="ar" dir="rtl" class="wv">${esc(x.v)}</b>` : ''}${wantEn() ? `<b lang="en" dir="ltr">${esc(w.en)}</b>` : ''}</div>
+    <button class="pill go" data-action="wotd-hear">🔊 ${label('Hear it', 'اسمع')}</button>
+    ${tier() === 'tiny' ? '' : `<div class="wwhy">💡 ${why.join('')}<button class="iconbtn mini" data-action="wotd-why" aria-label="Read it to me">🔊</button></div>`}
+    <button class="pill wstar ${done ? 'got' : ''}" data-action="wotd-star" ${done ? 'disabled' : ''}>${done ? `✅ ${label('Star collected!', g('أخذتِ النجمة!', 'أخذتَ النجمة!'))}` : `⭐ ${label('Collect my star', g('خذي نجمتكِ', 'خذ نجمتك'))}`}</button>
+    <button class="gclose" data-action="sheet-close" aria-label="Close">✖</button>`);
+  speakPair(`كلمة اليوم: ${w.ar}`, `Word of the day: ${w.en}`);
+}
+
+const LIMIT_STEPS = [30, 45, 60, 90, 120, 150, 180, 0]; // 0 = no daily limit
+function openSettings() {
+  const p = P();
+  if (!real()) return go('parent');
+  const used = Math.floor(p.usage.seconds / 60);
+  const lim = p.limitMin ?? S.limitMin;
+  const on = (k, def = true) => (S[k] ?? def);
+  const sw = (k, icon, en, ar) => `<button class="qrow" data-qs="toggle" data-k="${k}" role="switch" aria-checked="${on(k)}">
+      <span>${icon}</span><span class="qt"><b>${en}</b><small lang="ar" dir="rtl">${ar}</small></span><i class="sw ${on(k) ? 'on' : ''}"></i></button>`;
+  const m = openSheet('qsheet', `
+    <h2>Settings · الإعدادات</h2>
+    ${sw('sfxOn', '🔔', 'Sound effects', 'المؤثرات الصوتية')}
+    ${sw('sayLabels', '🗣️', 'Say button names aloud', 'قراءة أسماء الأزرار')}
+    <div class="qbox">
+      <div class="qhead"><span>${p.avatar}</span><b>Child · الطفل</b></div>
+      <div class="qav">${AVATARS.map((a) => `<button class="${a === p.avatar ? 'on' : ''}" data-qs="avatar" data-val="${a}">${a}</button>`).join('')}</div>
+      <input id="qsName" maxlength="20" placeholder="Name" value="${esc(p.name)}" autocomplete="off" dir="auto">
+      <input id="qsNameAr" maxlength="20" placeholder="الاسم بالعربية" value="${esc(p.nameAr || '')}" autocomplete="off" dir="rtl">
+      <button class="pbtn" data-qs="save-name">✔ Save · حفظ</button>
+    </div>
+    <div class="qbox">
+      <div class="qhead"><span>⏱️</span><b>Screen time today · وقت الشاشة اليوم</b></div>
+      <p class="qused"><bdi>${used}</bdi> / <bdi>${lim ? fmtMin(lim) : '∞'}</bdi></p>
+      <div class="qstep"><button data-qs="lim" data-val="-1" aria-label="Less">−</button><b>${lim ? fmtMin(lim) : 'No limit · بلا حد'}</b><button data-qs="lim" data-val="1" aria-label="More">+</button></div>
+      ${sw('timeWarn', '🔔', 'Tell my child 5 minutes before the end', 'تنبيه قبل النهاية بخمس دقائق')}
+    </div>
+    <button class="pbtn ghost" data-qs="all">All parent settings → · كل الإعدادات</button>
+    <button class="gclose" data-action="sheet-close" aria-label="Close">✖</button>`);
+  m.setAttribute('dir', 'ltr'); // grown-up screens read left-to-right, like the parent zone
+}
+function sheetClick(t, d) {
+  if (d.action === 'sheet-close') { sfx.tap(); closeSheet(); return; }
+  if (d.action === 'wotd-hear') {
+    const w = wordOfDay();
+    sfx.tap();
+    const b = document.querySelector('.wbig'); b.classList.remove('wobble'); void b.offsetWidth; b.classList.add('wobble');
+    speakPair(w.ar, w.en); // the plain word: it has a human recording
+    return;
+  }
+  if (d.action === 'wotd-why') { const x = WOTD[wordOfDay().en]; sfx.tap(); speakPair(x.ar, x.en); return; }
+  if (d.action === 'wotd-star') {
+    if (wotdDone()) return;
+    if (real()) { P().wotd = today(); persist(); }
+    addStar();
+    t.disabled = true; t.classList.add('got');
+    t.innerHTML = `✅ ${label('Star collected!', g('أخذتِ النجمة!', 'أخذتَ النجمة!'))}`;
+    document.querySelector('.wotd .wdot')?.remove();
+    if (!calm()) confetti(16);
+    speakPair(g('أحسنتِ! نجمة جديدة', 'أحسنتَ! نجمة جديدة'), 'Well done! A new star!');
+    return;
+  }
+  const p = P();
+  if (d.qs === 'toggle') { S[d.k] = !(S[d.k] ?? true); persist(); applyCalm(); sfx.tap(); openSettings(); return; }
+  if (d.qs === 'avatar') { p.avatar = d.val; persist(); sfx.tap(); openSettings(); render(); return; }
+  if (d.qs === 'save-name') {
+    const n = document.getElementById('qsName').value.trim(), na = document.getElementById('qsNameAr').value.trim();
+    if (!n && !na) { document.getElementById('qsName').focus(); return; }
+    p.name = n || na; p.nameAr = na; persist(); sfx.good(); render(); openSettings();
+    return;
+  }
+  if (d.qs === 'lim') {
+    const cur = p.limitMin ?? S.limitMin;
+    const k = Math.max(0, LIMIT_STEPS.indexOf(cur));
+    p.limitMin = LIMIT_STEPS[Math.min(LIMIT_STEPS.length - 1, Math.max(0, k + Number(d.val)))];
+    persist(); sfx.tap(); openSettings(); return;
+  }
+  if (d.qs === 'all') { closeSheet(); go('parent'); }
+}
+
+// ---------- the star counter ----------
+// A star flies from where the child tapped to the counter, then the number rolls up.
+// Only transform and opacity move, so it stays smooth on old phones.
+let lastTap = null;
+document.addEventListener('pointerdown', (e) => { lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+function flyStar(done) {
+  const to = document.querySelector('.stars');
+  if (!to || calm() || !lastTap || Date.now() - lastTap.t > 4000 || !to.animate) return done();
+  const r = to.getBoundingClientRect();
+  const s = document.createElement('span');
+  s.className = 'flystar'; s.textContent = '⭐';
+  s.style.left = `${lastTap.x - 20}px`; s.style.top = `${lastTap.y - 20}px`;
+  document.body.appendChild(s);
+  const dx = r.left + 14 - lastTap.x, dy = r.top + r.height / 2 - 20 - lastTap.y + 20;
+  const a = s.animate([
+    { transform: 'translate(0,0) scale(.6) rotate(0)', opacity: 0 },
+    { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 70}px) scale(1.5) rotate(120deg)`, opacity: 1, offset: 0.35 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.7) rotate(360deg)`, opacity: 1 },
+  ], { duration: 700, easing: 'cubic-bezier(.5,0,.75,.4)' });
+  a.onfinish = () => { s.remove(); done(); };
+}
+function bumpCounter(n) {
+  const el = document.querySelector('.stars b');
+  if (!el) return;
+  el.textContent = n;
+  const pill = el.parentElement;
+  pill.classList.remove('bump'); el.classList.remove('roll'); void el.offsetWidth;
+  pill.classList.add('bump'); el.classList.add('roll');
+}
+
+// small note at the top of the screen (5-minute warning)
+function toast(html, ms = 4500) {
+  document.querySelector('.ntoast')?.remove();
+  const t = document.createElement('div');
+  t.className = 'ntoast clay';
+  t.innerHTML = html;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), ms);
 }
 
 // ---------- videos ----------
@@ -932,8 +1088,8 @@ function addStar(quiet = false) {
   if (p !== GUEST) { GR.star(p); celebrate(GR.newBadges(p)); }
   touchStreak(p);
   persist();
-  const el = document.querySelector('.stars b');
-  if (el) { el.textContent = p.stars; el.parentElement.classList.remove('bump'); void el.offsetWidth; el.parentElement.classList.add('bump'); }
+  const n = p.stars;
+  flyStar(() => bumpCounter(n)); // the number changes when the flying star lands
   if (Math.floor(p.stars / STARS_PER_STICKER) > before && before < STICKERS.length) {
     setTimeout(() => showStickerToast(STICKERS[before], quiet), 1300);
   }
@@ -1140,6 +1296,12 @@ setInterval(() => {
   p.usage.seconds += 5;
   GR.tick(p, isPlayerOpen() ? 'videos' : GR.sectionOf(screen), 5);
   persist();
+  const left = allowedSeconds(S, p) - p.usage.seconds;
+  if (S.timeWarn !== false && left > 0 && left <= 300 && !p.usage.warned && !inBedtime(S)) {
+    p.usage.warned = true; persist();
+    toast(`⏳ ${label('5 more minutes, then rest time', 'بقيت خمس دقائق، ثم وقت الراحة')}`, 6000);
+    if (!isPlayerOpen()) speakPair(`بقيت خمس دقائق يا ${kid()}، ثم نرتاح.`, `${nameEn()}, five more minutes, then we rest.`);
+  }
   if (restDue()) {
     if (isPlayerOpen()) { // let the current video finish, but never more than 5 extra minutes
       restPending = true;
@@ -1215,7 +1377,7 @@ document.addEventListener('pointerdown', (e) => {
   const h = e.target.closest('[data-hold]');
   if (!h) return;
   h.classList.add('holding');
-  holdTimer = setTimeout(() => { h.classList.remove('holding'); parentGate(); }, 1500);
+  holdTimer = setTimeout(() => { h.classList.remove('holding'); parentGate(h.dataset.hold === 'quick' ? openSettings : undefined); }, 1500);
 });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => document.addEventListener(ev, () => {
   clearTimeout(holdTimer);
@@ -1226,6 +1388,7 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('button, [data-action]');
   if (!t || t.closest('.gate') || t.closest('.player')) return;
   const d = t.dataset;
+  if (t.closest('.sheet')) return sheetClick(t, d);
   if (d.hold) return; // handled by press-and-hold
 
   // onboarding
@@ -1249,7 +1412,7 @@ document.addEventListener('click', (e) => {
   if (d.action === 'card-auto') { cardAuto = !cardAuto; if (!cardAuto) { stopVoice(); cardTok++; } render(); return; }
   if (d.action === 'card-quiz') { const tp = params.topic; go('find', { ftopic: tp, back: tp }); return; }
   if (d.action === 'plan-done') { speakPair(g('أحسنتِ اليوم!', 'أحسنتَ اليوم!'), 'Great job today!'); confetti(18); return; }
-  if (d.action === 'wotd') { const w = wordOfDay(); t.classList.remove('wobble'); void t.offsetWidth; t.classList.add('wobble'); speakPair(`كلمة اليوم: ${w.ar}`, `Word of the day: ${w.en}`); return; }
+  if (d.action === 'wotd') return openWotd();
   if (d.action === 'greet') { speakPair(`أهلًا يا ${kid()}! ماذا ${g('تريدين', 'تريد')} أن ${g('تفعلي', 'تفعل')} اليوم؟`, `Hello ${nameEn()}! What would you like to do today?`); return; }
   if (d.dua) {
     const x = DUAS[Number(d.dua)];
@@ -1263,13 +1426,13 @@ document.addEventListener('click', (e) => {
     if (d.go === 'start') stopVoice();
     if (screen === 'home' && SECTIONS[d.go] && P() !== GUEST) { P().last = d.go; persist(); }
     go(d.go);
-    if (d.sayAr || d.sayEn) speakPair(d.sayAr, d.sayEn);
+    if ((d.sayAr || d.sayEn) && S.sayLabels !== false) speakPair(d.sayAr, d.sayEn);
     return;
   }
   if (d.cat && !d.play) {
     params.cat = d.cat;
     render();
-    speakPair(d.sayAr, d.sayEn);
+    if (S.sayLabels !== false) speakPair(d.sayAr, d.sayEn);
     return;
   }
   if (d.play) return playFrom(d.cat, Number(d.play));
@@ -1518,7 +1681,7 @@ async function offlinePack(btn) {
   const msg = document.getElementById('packMsg');
   const shell = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './js/app.js', './js/data.js', './js/store.js',
     './js/voice.js', './js/player.js', './js/media.js', './js/dictation.js', './js/dictation-data.js', './js/scenes.js', './js/extras.js', './js/stories-data.js',
-    './js/growth.js', './js/school.js', './js/school-data.js',
+    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js',
     './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './privacy.html'];
   const fonts = ['./fonts/fonts.css', './fonts/baloo-2-latin.woff2', './fonts/baloo-2-latin-ext.woff2', './fonts/baloo-bhaijaan-2-arabic.woff2', './fonts/baloo-bhaijaan-2-latin.woff2', './fonts/baloo-bhaijaan-2-latin-ext.woff2'];
   const pics = allVideos().map((v) => `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`);

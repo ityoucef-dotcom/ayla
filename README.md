@@ -56,6 +56,12 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   the right picture glows straight away. **Study corner for 8–12** (`js/school.js`, `js/school-data.js`): 8 reading passages
   with questions (4 Arabic, 4 English), 40 grammar questions with explanations, fractions made fresh each time (pictures,
   comparing, adding, "a quarter of 20"), and the seerah in six short chapters in both languages.
+- **v5 storybook home**: a soft "clay" look (shine on top, soft shadows, springy presses, touch targets of at least
+  52 px); the home tiles fade into the meadow at the bottom instead of being cut off. **Word of the day** opens a
+  card: big picture, the word with full harakat, 🔊 hear it, a one-line true fact in Arabic and English
+  (`js/wotd-data.js`, 118 words) and a **bonus star once a day**. A star now flies to the counter and the number
+  rolls up. **Hold ⚙️ on home** → quick settings: sound effects on/off, say button names aloud on/off, the child's
+  name and animal, today's screen time with − / +, and a gentle **"5 more minutes"** warning (on by default).
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.
