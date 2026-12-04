@@ -33,6 +33,12 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   **🎨 Draw**: colours, rainbow brush, stamps, eraser, colour-in pictures/letters/numbers, save as a picture;
   **🎵 Music**: xylophone, 4 play-along songs, drums; new games **Count**, **Who says?**, **Shadows** and **Math** (6–10);
   **🤲 My daily duas**: 12 everyday duas with tashkeel in the Islam corner.
+- **v4.3 safety & calm**: screen time is set **per child** (new children start at the healthy amount for their age: 1 h for 2–5, 2 h for 6–10;
+  children already on the device keep what the parent chose). When a child's time is up, switching to another child or adding a new one
+  needs a grown-up, even after closing and reopening the app. The parent gate counts wrong answers (after 3 it locks for 1, 2, 4… up to 15 minutes),
+  asks a harder question when there is a 6–10 child, and the parent zone asks for a PIN in that case. **Calm mode** (no confetti, no bouncing,
+  softer sounds; also automatic with the device's "Reduce motion"). Fonts are now inside the app (no request to Google), a Content-Security-Policy
+  allows only the app and YouTube, a privacy notice (`privacy.html`) and "Clear watch history".
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.

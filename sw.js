@@ -1,12 +1,13 @@
 // Offline shell for Ayla's World. Bump VERSION on every release.
-const VERSION = 'ayla-v4.2.2';
-const MEDIA = 'ayla-media-cache';   // fonts + video pictures (kept across versions)
+const VERSION = 'ayla-v4.3.0';
+const MEDIA = 'ayla-media-cache';   // video pictures (kept across versions)
 const PACK = 'ayla-offline-pack';   // filled by "Make the app work offline" in the parent zone (kept)
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/styles.css',
   './js/app.js', './js/data.js', './js/store.js', './js/voice.js', './js/player.js', './js/media.js',
   './js/dictation.js', './js/dictation-data.js', './js/scenes.js', './js/extras.js', './js/stories-data.js',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './privacy.html',
+  './fonts/fonts.css', './fonts/baloo-2-latin.woff2', './fonts/baloo-2-latin-ext.woff2', './fonts/baloo-bhaijaan-2-arabic.woff2', './fonts/baloo-bhaijaan-2-latin.woff2', './fonts/baloo-bhaijaan-2-latin-ext.woff2',
 ];
 
 self.addEventListener('install', (e) => {
@@ -28,8 +29,8 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
     return;
   }
-  // fonts + video thumbnails: cache first so they show offline
-  if (/fonts\.(googleapis|gstatic)\.com|i\.ytimg\.com/.test(url.host)) {
+  // video thumbnails: cache first so they show offline (fonts are part of the app now)
+  if (url.host === 'i.ytimg.com') {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => {
       const copy = r.clone();
       caches.open(MEDIA).then((c) => c.put(e.request, copy));

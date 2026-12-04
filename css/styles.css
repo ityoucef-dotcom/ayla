@@ -701,3 +701,17 @@ body[data-theme="sea"] { background: #bfeaff; }
 .seg.wrap { flex-wrap: wrap; }
 .limitrow { grid-template-columns: 1fr 1fr auto; align-items: end; margin-top: 8px; }
 .limitrow input { width: 100%; }
+
+/* =================== v4.3: safety & calm =================== */
+.pcard.pwarn { border: 3px solid #ff9f43; background: #fff7ec; }
+.pcard.pwarn p { margin: 0; font-size: 14px; }
+.gatebox .gwait { font-size: 34px; }
+.gatebox.shake { animation: shake .45s; }
+/* calm mode (parent setting) and the device's "reduce motion": everything stands still */
+body.calm *, body.calm *::before, body.calm *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+/* in calm mode, things that animate to *show* something still show it, without moving */
+body.calm .bar.glow { outline-color: #ffe066; filter: brightness(1.25); }
+body.calm .iconbtn.lock.holding::after { clip-path: none; }

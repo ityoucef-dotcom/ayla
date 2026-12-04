@@ -1,7 +1,7 @@
 import { VIDEO_CATS, VIDEOS, LEARN_TOPICS, DHIKR, STICKERS, DUAS, videoAge } from './data.js';
 import { createExtras } from './extras.js';
-import { load, save, today, parseYouTubeId, allowedSeconds, fmtMin, inBedtime, newProfile, touchStreak, AVATARS } from './store.js';
-import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz, listVoices, setVoicePrefs, onVoices, goodVoice, setVoiceMode, hasRecordings } from './voice.js';
+import { load, save, today, parseYouTubeId, allowedSeconds, fmtMin, inBedtime, newProfile, touchStreak, AVATARS, LIMIT_FOR_AGE } from './store.js';
+import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz, listVoices, setVoicePrefs, onVoices, goodVoice, setVoiceMode, hasRecordings, setSfxVolume } from './voice.js';
 import { openPlayer, closePlayer, isPlayerOpen } from './player.js';
 import { createDictation } from './dictation.js';
 import { DICT_LEVELS } from './dictation-data.js';
@@ -75,8 +75,16 @@ function topbar(title = '', back = 'home') {
   </header>`;
 }
 
+// calm mode (parent setting) or the device's "reduce motion": no confetti, no bouncing, softer sounds
+const calm = () => !!S.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function applyCalm() {
+  document.body.classList.toggle('calm', !!S.calm);
+  setSfxVolume(S.calm ? 0.45 : 1);
+}
+
 function render() {
   applyDir();
+  applyCalm();
   setScene(screen);
   const fn = SCREENS[screen] || SCREENS.home;
   $app.innerHTML = fn();
@@ -295,7 +303,7 @@ const SCREENS = {
       ${mascot('sleep', 150)}
       <h1>${label(bed ? `Good night, ${P().name}` : `Time to rest, ${P().name}`, bed ? `${g('تصبحين', 'تصبح')} على خير يا ${kid()}` : `وقت الراحة يا ${kid()}`)}</h1>
       <p>${label('Great job today! See you later 💛', `${g('أحسنتِ', 'أحسنتَ')} اليوم! نلتقي لاحقاً 💛`)}</p>
-      <div class="rest-acts"><button class="pill" data-go="start">👫 ${label('Other child', 'طفل آخر', 'tiny')}</button></div>
+      ${S.profiles.length > 1 ? `<div class="rest-acts"><button class="pill" data-go="start">👫 ${label('Other child', 'طفل آخر', 'tiny')}${bed ? '' : ' 🔒'}</button></div>` : ''}
       <button class="iconbtn lock rest-lock" data-hold="parent" aria-label="Parents (hold)">⚙️</button>
     </div>`;
   },
@@ -316,6 +324,10 @@ const SCREENS = {
     const mistakes = pk ? [...Object.entries(pk.dict.ar.mistakes), ...Object.entries(pk.dict.en.mistakes)].sort((a, b) => b[1] - a[1]) : [];
     return `<div class="parent">
       <header class="phead"><h1>👪 Parents · الوالدين</h1><button class="pbtn primary" data-action="parent-exit">Done · تم</button></header>
+      ${!S.pin && S.profiles.some((p) => p.age === 'big') ? `<div class="pcard pwarn"><h2>⚠️ Please set a PIN · ضع رقمًا سريًا</h2>
+        <p>A child aged 6–10 can solve the multiplication question and open this area. Set a 4-digit PIN that only grown-ups know.</p>
+        <div class="row2"><input id="pPinTop" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
+        <button class="pbtn primary" data-action="set-pin" data-pin-input="pPinTop">Save PIN</button></div></div>` : ''}
 
       <div class="pcard"><h2>Children · الأطفال</h2>
         <div class="kids">${S.profiles.map((p) => `<button class="kidc ${p.id === pk?.id ? 'on' : ''}" data-pk="${p.id}">
@@ -361,15 +373,23 @@ const SCREENS = {
         <button class="pbtn danger" data-action="delete-child">🗑 Delete ${esc(pk.name)}</button>
       </div>` : ''}
 
-      <div class="pcard"><h2>Screen time · وقت الشاشة <small>(each child)</small></h2>
-        ${pk ? `<p><b>${fmtMin(used)}</b> used today by ${esc(pk.name)}${allowed !== Infinity ? ` of <b>${fmtMin(Math.round(allowed / 60))}</b>` : ''}.</p>` : ''}
-        <p class="muted">Daily limit: <b><bdi>${S.limitMin ? fmtMin(S.limitMin) : 'No limit'}</bdi></b> · <bdi>الحد اليومي</bdi></p>
+      ${pk ? `<div class="pcard"><h2>⏱ ${esc(pk.name)} – screen time · وقت الشاشة</h2>
+        <p><b>${fmtMin(used)}</b> used today${allowed !== Infinity ? ` of <b>${fmtMin(Math.round(allowed / 60))}</b>` : ''}.</p>
+        <p class="muted">Daily limit for ${esc(pk.name)}: <b><bdi>${pk.limitMin ? fmtMin(pk.limitMin) : 'No limit'}</bdi></b> · <bdi>الحد اليومي</bdi></p>
         <div class="seg wrap" data-seg="limit">
-          ${[30, 60, 90, 120, 180, 240, 300, 0].map((v) => `<button class="${S.limitMin === v ? 'on' : ''}" data-val="${v}">${v ? fmtMin(v) : 'No limit'}</button>`).join('')}
+          ${[30, 45, 60, 90, 120, 180, 240, 0].map((v) => `<button class="${pk.limitMin === v ? 'on' : ''}" data-val="${v}">${v ? fmtMin(v) : 'No limit'}</button>`).join('')}
         </div>
-        <div class="row2 limitrow"><label>Hours · ساعات<input type="number" id="pLimH" min="0" max="12" inputmode="numeric" value="${Math.floor((S.limitMin || 0) / 60)}"></label>
-          <label>Minutes · دقائق<input type="number" id="pLimM" min="0" max="59" step="5" inputmode="numeric" value="${(S.limitMin || 0) % 60}"></label>
+        <div class="row2 limitrow"><label>Hours · ساعات<input type="number" id="pLimH" min="0" max="12" inputmode="numeric" value="${Math.floor((pk.limitMin || 0) / 60)}"></label>
+          <label>Minutes · دقائق<input type="number" id="pLimM" min="0" max="59" step="5" inputmode="numeric" value="${(pk.limitMin || 0) % 60}"></label>
           <button class="pbtn primary" data-action="set-limit">✔ Set · حفظ</button></div>
+        <p class="muted">💡 Health advice (WHO, American Academy of Pediatrics): about <b>1 hour a day</b> for ages 2–5; for older children, a steady limit that leaves time for sleep, play and family.
+          Suggested: <b>${fmtMin(LIMIT_FOR_AGE[pk.age] || 60)}</b> for ${pk.age === 'big' ? '6–10' : '2–5'}.
+          ${pk.limitMin !== (LIMIT_FOR_AGE[pk.age] || 60) ? `<button class="pbtn tiny" data-action="limit-suggested">Use ${fmtMin(LIMIT_FOR_AGE[pk.age] || 60)}</button>` : ''}</p>
+        ${S.profiles.length > 1 ? `<button class="pbtn" data-action="limit-all">Use ${pk.limitMin ? fmtMin(pk.limitMin) : 'no limit'} for every child</button>` : ''}
+        <p class="muted">When the time is up, choosing another child (or adding a new one) asks for a grown-up, so the time can't be stretched by switching profiles.</p>
+      </div>` : ''}
+
+      <div class="pcard"><h2>🌙 Bedtime · وقت النوم <small>(all children)</small></h2>
         <label class="row"><input type="checkbox" id="pBed" ${S.bedtimeOn ? 'checked' : ''}> Bedtime lock · وقت النوم</label>
         <div class="row2"><label>From<input type="time" id="pBedFrom" value="${S.bedFrom}"></label><label>To<input type="time" id="pBedTo" value="${S.bedTo}"></label></div>
       </div>
@@ -379,6 +399,11 @@ const SCREENS = {
         <div class="row2"><input id="pPin" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
         <button class="pbtn primary" data-action="set-pin">Save PIN</button></div>
         ${S.pin ? '<button class="pbtn" data-action="clear-pin">Remove PIN</button>' : ''}
+      </div>
+
+      <div class="pcard"><h2>🍃 Calm mode · الوضع الهادئ</h2>
+        <label class="row"><input type="checkbox" id="pCalm" ${S.calm ? 'checked' : ''}> No confetti, no bouncing or wiggling, softer game sounds – good for evenings or for children who get over-excited.</label>
+        <p class="muted">The app also turns animations off by itself when the device's "Reduce motion" setting is on.</p>
       </div>
 
       <div class="pcard"><h2>Music · الموسيقى</h2>
@@ -450,8 +475,15 @@ const SCREENS = {
         }).join('')}
       </div>
 
-      <p class="muted center">No ads, no accounts, no tracking. Everything stays on this device.<br>
-      Videos play from YouTube inside a locked player: no comments, no suggestions, no links out.</p>
+      <div class="pcard"><h2>🔐 Privacy · الخصوصية</h2>
+        <p class="muted">No ads, no accounts, no tracking, no analytics. Names, progress and settings stay <b>only on this device</b>; nothing is sent to us.
+          The app's pictures, fonts and recorded voices come from the app itself.
+          Videos play from YouTube (privacy-enhanced <i>youtube-nocookie.com</i>) inside a locked player: no comments, no suggestions, no links out –
+          but YouTube itself can see that a video was played from this device.</p>
+        <p class="muted">A backup file contains the children's names and history: keep it private.</p>
+        <div class="row2"><button class="pbtn" data-action="clear-history">🧹 Clear ${pk ? esc(pk.name) + "'s" : ''} watch history</button>
+          <a class="pbtn" href="./privacy.html">📄 Full privacy notice</a></div>
+      </div>
     </div>`;
   },
 };
@@ -499,9 +531,10 @@ function obSave() {
   S.profiles.push(p);
   S.current = p.id;
   persist();
-  enterAs(p.id);
+  enterAs(p.id, true); // a new child can only be added from the parent zone or past the grown-up check
 }
-function enterAs(id) {
+function enterAs(id, trusted = false) {
+  if (!trusted && restLocked() && S.restLock.id !== id) return parentGate(() => { S.restLock = null; persist(); enterAs(id); });
   S.current = id;
   persist();
   unlockAudio();
@@ -627,6 +660,7 @@ function sayCard() {
 
 // ---------- rewards ----------
 function confetti(n = 36) {
+  if (calm()) return;
   const box = document.createElement('div');
   box.className = 'confetti';
   const bits = ['⭐', '🎉', '💖', '🌸', '✨', '🎈'];
@@ -818,15 +852,24 @@ function flipPair(k, btn) {
 
 // ---------- screen time & bedtime ----------
 let restPending = false;
-function restDue() {
-  const p = P();
-  if (p === GUEST) return false;
+function restDue(p = P()) {
+  if (!p || p === GUEST) return false;
+  if (p.usage.date !== today()) return inBedtime(S);
   return inBedtime(S) || p.usage.seconds >= allowedSeconds(S, p);
+}
+// a child whose time ran out today cannot get more by switching to a brother's or sister's profile, or by
+// making a new one: that needs a grown-up (until the parent adds time, or tomorrow)
+function restLocked() {
+  const l = S.restLock;
+  if (!l || l.date !== today()) return false;
+  const p = S.profiles.find((x) => x.id === l.id);
+  return !!p && restDue(p);
 }
 function goRest() {
   restPending = false;
   if (isPlayerOpen()) closePlayer(true);
   const bed = inBedtime(S);
+  if (!bed && P() !== GUEST) { S.restLock = { id: P().id, date: today() }; persist(); }
   go('rest', { reason: bed ? 'bed' : 'time' });
   setTimeout(() => speakPair(
     bed ? `${g('تصبحين', 'تصبح')} على خير يا ${kid()}` : `وقت الراحة يا ${kid()}. ${g('أحسنتِ', 'أحسنتَ')} اليوم!`,
@@ -850,32 +893,62 @@ setInterval(() => {
 }, 5000);
 
 // ---------- parent gate (math question, or the parent's PIN) ----------
-function parentGate() {
+// Wrong answers are counted: after 3, the gate locks for 1 minute, then 2, 4… (at most 15 minutes), so a child
+// cannot guess the PIN by trying again and again. With a 6–10 year-old in the family and no PIN, the question is harder.
+const GATE_FREE_TRIES = 3;
+function gateQuestion() {
+  const hard = S.profiles.some((p) => p.age === 'big');
+  const r = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const a = hard ? r(13, 29) : r(12, 19), b = hard ? r(13, 19) : r(3, 9);
+  return { q: `${a} × ${b} = ?`, ans: String(a * b) };
+}
+function gateWait() { return Math.max(0, Math.ceil(((S.gate?.until || 0) - Date.now()) / 1000)); }
+function parentGate(onOk = () => go('parent')) {
   stopVoice();
+  document.querySelector('.gate')?.remove();
   const usePin = !!S.pin;
-  const a = 12 + Math.floor(Math.random() * 8), b = 3 + Math.floor(Math.random() * 7);
-  const ans = usePin ? S.pin : String(a * b);
+  let cur = usePin ? { q: 'PIN', ans: S.pin } : gateQuestion();
   let typed = '';
+  let tick;
   const m = document.createElement('div');
   m.className = 'gate';
-  m.innerHTML = `<div class="gatebox"><h2>Grown-ups only · للكبار فقط</h2>
-    <p class="q">${usePin ? 'PIN' : `${a} × ${b} = ?`}</p>
-    <p class="gtyped">&nbsp;</p>
-    <div class="gpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✔'].map((x) => `<button data-n="${x}">${x}</button>`).join('')}</div>
-    <button class="gclose" data-n="x" aria-label="Close">✖</button></div>`;
-  const show = () => { m.querySelector('.gtyped').textContent = (usePin ? '•'.repeat(typed.length) : typed) || ' '; };
-  const submit = () => { if (typed === ans) { m.remove(); go('parent'); } else { m.remove(); } };
+  const close = () => { clearInterval(tick); m.remove(); };
+  const draw = () => {
+    const wait = gateWait();
+    m.innerHTML = `<div class="gatebox"><h2>Grown-ups only · للكبار فقط</h2>
+      ${wait ? `<p class="q gwait">⏳ <bdi>${wait}</bdi> s</p><p class="muted">Too many wrong answers. Please wait. · انتظر قليلاً</p>`
+        : `<p class="q">${cur.q}</p><p class="gtyped">&nbsp;</p>
+      <div class="gpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✔'].map((x) => `<button data-n="${x}">${x}</button>`).join('')}</div>`}
+      <button class="gclose" data-n="x" aria-label="Close">✖</button></div>`;
+    clearInterval(tick);
+    if (wait) tick = setInterval(() => (gateWait() ? (m.querySelector('.gwait bdi').textContent = gateWait()) : draw()), 1000);
+  };
+  const show = () => { const el = m.querySelector('.gtyped'); if (el) el.textContent = (usePin ? '•'.repeat(typed.length) : typed) || ' '; };
+  const submit = () => {
+    if (typed === cur.ans) { S.gate = { fails: 0, until: 0 }; persist(); close(); onOk(); return; }
+    const fails = (S.gate?.fails || 0) + 1;
+    const until = fails >= GATE_FREE_TRIES ? Date.now() + Math.min(15, 2 ** (fails - GATE_FREE_TRIES)) * 60000 : 0;
+    S.gate = { fails, until }; persist();
+    sfx.oops(); buzz(80);
+    typed = '';
+    if (!usePin) cur = gateQuestion();
+    draw();
+    const box = m.querySelector('.gatebox');
+    box?.classList.add('shake');
+  };
   m.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t) return;
     const n = t.dataset.n;
-    if (n === 'x') return m.remove();
+    if (n === 'x') return close();
+    if (gateWait()) return;
     if (n === '⌫') typed = typed.slice(0, -1);
     else if (n === '✔') return submit();
-    else if (typed.length < 4) typed += n;
+    else if (typed.length < (usePin ? 4 : 3)) typed += n;
     show();
     if (usePin && typed.length === 4) submit();
   });
+  draw();
   document.body.appendChild(m);
 }
 
@@ -908,6 +981,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (d.action === 'ob-save') return obSave();
+  if (d.go === 'onboard' && screen === 'start' && restLocked()) return parentGate(() => { S.restLock = null; persist(); go('onboard'); });
   if (d.pick) return enterAs(d.pick);
 
   if (screen === 'parent') return parentClick(t, d);
@@ -994,7 +1068,7 @@ function parentClick(t, d) {
   if (seg && d.val !== undefined) {
     readParentInputs();
     const k = seg.dataset.seg;
-    if (k === 'limit') S.limitMin = Number(d.val);
+    if (k === 'limit') { if (pk) pk.limitMin = Number(d.val); }
     else if (k === 'voiceMode') { S.voiceMode = d.val; setVoiceMode(d.val); }
     else if (pk) {
       if (k === 'rate') pk.rate = Number(d.val);
@@ -1023,13 +1097,23 @@ function parentClick(t, d) {
     say([[`أهلاً ${pk.nameAr || pk.name}، هذه قطة`, 'ar'], [`Hello ${pk.name}, this is a cat`, 'en']], { rate: pk.rate, device: S.voiceMode === 'device' });
     return;
   }
-  if (d.action === 'bonus' && pk) { pk.usage.bonus = (pk.usage.bonus || 0) + 30; if (!S.limitMin) S.limitMin = 180; persist(); render(); return; }
-  if (d.action === 'set-limit') {
+  if (d.action === 'bonus' && pk) { pk.usage.bonus = (pk.usage.bonus || 0) + 30; persist(); render(); return; }
+  if (d.action === 'set-limit' && pk) {
     readParentInputs();
     const h = Math.max(0, Math.min(12, Number(document.getElementById('pLimH').value) || 0));
     const m = Math.max(0, Math.min(59, Number(document.getElementById('pLimM').value) || 0));
-    S.limitMin = h * 60 + m; // 0 h 0 min = no limit
+    pk.limitMin = h * 60 + m; // 0 h 0 min = no limit
     persist(); render();
+    return;
+  }
+  if (d.action === 'limit-suggested' && pk) { readParentInputs(); pk.limitMin = LIMIT_FOR_AGE[pk.age] || 60; persist(); render(); return; }
+  if (d.action === 'limit-all' && pk) {
+    readParentInputs();
+    if (confirm(`Use ${pk.limitMin ? fmtMin(pk.limitMin) : 'no limit'} a day for every child?`)) { S.profiles.forEach((p) => { p.limitMin = pk.limitMin; }); persist(); render(); }
+    return;
+  }
+  if (d.action === 'clear-history' && pk) {
+    if (confirm(`Clear the list of videos ${pk.name} watched?`)) { pk.log = []; persist(); render(); }
     return;
   }
   if (d.action === 'reset-child' && pk) {
@@ -1050,7 +1134,7 @@ function parentClick(t, d) {
     return;
   }
   if (d.action === 'set-pin') {
-    const v = document.getElementById('pPin').value.trim();
+    const v = document.getElementById(d.pinInput || 'pPin').value.trim();
     if (!/^\d{4}$/.test(v)) { alert('The PIN must be 4 digits.'); return; }
     S.pin = v; persist(); render();
     return;
@@ -1077,6 +1161,7 @@ function readParentInputs() {
     pk.nameAr = v('pNameAr').value.trim();
   }
   if (v('pMusic')) S.musicFree = v('pMusic').checked;
+  if (v('pCalm')) { S.calm = v('pCalm').checked; applyCalm(); }
   if (v('pBed')) {
     S.bedtimeOn = v('pBed').checked;
     S.bedFrom = v('pBedFrom').value || '20:00';
@@ -1165,8 +1250,8 @@ async function offlinePack(btn) {
   const msg = document.getElementById('packMsg');
   const shell = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './js/app.js', './js/data.js', './js/store.js',
     './js/voice.js', './js/player.js', './js/media.js', './js/dictation.js', './js/dictation-data.js', './js/scenes.js', './js/extras.js', './js/stories-data.js',
-    './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
-  const fonts = [...document.querySelectorAll('link[href*="fonts.googleapis"]')].map((l) => l.href);
+    './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './privacy.html'];
+  const fonts = ['./fonts/fonts.css', './fonts/baloo-2-latin.woff2', './fonts/baloo-2-latin-ext.woff2', './fonts/baloo-bhaijaan-2-arabic.woff2', './fonts/baloo-bhaijaan-2-latin.woff2', './fonts/baloo-bhaijaan-2-latin-ext.woff2'];
   const pics = allVideos().map((v) => `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`);
   let voices = [];
   try { voices = (await (await fetch('./audio/index.json')).json()).map((k) => `./audio/${k}.mp3`); } catch { /* no recordings */ }
