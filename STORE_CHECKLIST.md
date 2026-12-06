@@ -50,6 +50,14 @@ The app stores are optional. This page lists what is ready, what only you can do
   and recordings help, but bundling the files inside the app makes approval more likely.
 - Until then, the Safari "Add to Home Screen" app keeps working and updates itself.
 
+## CarPlay and Android Auto
+- The web app plays through the car (Bluetooth or CarPlay audio) and shows on the car's "Now Playing" screen in Car mode,
+  but it cannot have its own icon on the CarPlay or Android Auto screen. Only native apps can.
+- A CarPlay icon needs: the native iOS app above, plus Apple's **CarPlay audio entitlement** (requested from Apple, approved
+  case by case), and a CarPlay "audio app" screen built with Apple's CarPlay templates. Only audio is allowed while
+  driving – no videos, no games.
+- Android Auto needs the same idea on Android: a native media service in the APK, reviewed by Google.
+
 ## Windows
 - The EXE is not code-signed, so Windows shows "unknown publisher". Signing needs a code-signing certificate (paid).
   For a family app this is optional.

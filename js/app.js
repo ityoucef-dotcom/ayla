@@ -11,6 +11,7 @@ import * as GR from './growth.js';
 import { WOTD } from './wotd-data.js';
 import { ADAB, TASBIH, TASBIH_GOALS } from './islam-data.js';
 import { removeKidPics } from './gallery.js';
+import { createCar } from './car.js';
 import { refresh as refreshSaved, savedList, saveBlob, saveFromUrl, removeSaved, storageInfo, askPersist, cacheEverything, fmtSize } from './media.js';
 
 const S = load();
@@ -18,7 +19,7 @@ const $app = document.getElementById('app');
 let screen = S.profiles.length ? 'start' : 'onboard';
 let params = {};
 const STARS_PER_STICKER = 3;
-const APP_VERSION = '5.2.0'; // keep in step with version.json and VERSION in sw.js
+const APP_VERSION = '5.3.0'; // keep in step with version.json and VERSION in sw.js
 let liveVersion = null;   // the version on the website, once checked (see "updates")
 const GUEST = newProfile({ name: '', lang: 'both' });
 
@@ -192,6 +193,10 @@ const extras = createExtras({
   track, gameRight, tier: () => tier(),
   P, esc, label, topbar, say, speakPair, sfx: { ...sfx, oops: () => oops() }, buzz, confetti, go, kid, g, wantAr, wantEn, LEARN_TOPICS, nameEn,
   addStar: () => addStar(), praise: () => pick(PRAISE()), render: () => render(),
+});
+
+const car = createCar({
+  P, esc, label, topbar, say, stopVoice, wantAr, wantEn, uiAr, kid, nameEn, g, sfx, render: () => render(),
 });
 
 // ---------- screens ----------
@@ -435,6 +440,7 @@ const SCREENS = {
 
   ...dict.screens,
   ...extras.screens,
+  ...car.screens,
 
   parent() {
     const pk = S.profiles.find((p) => p.id === params.pk) || S.profiles.find((p) => p.id === S.current) || S.profiles[0];
@@ -622,6 +628,13 @@ const SCREENS = {
           <a class="pbtn" href="./privacy.html">📄 Full privacy notice</a></div>
       </div>
 
+      <div class="pcard"><h2>🚗 Car mode · وضع السيارة</h2>
+        <p class="muted">Stories, duas, words and letters to <b>listen</b> to on the road – no videos, nothing to watch. Plays through
+          Bluetooth or CarPlay audio; the car's ⏯ ⏭ buttons and the "Now Playing" screen work. Keep the app open on the phone
+          (the screen stays on while it plays). Not counted as screen time. Start it before you drive.</p>
+        <div class="row2"><button class="pbtn primary" data-qs="car">🚗 Open Car mode</button></div>
+      </div>
+
       <div class="pcard"><h2>🔄 Updates · التحديثات</h2>
         <p class="muted">This app is version <b>${APP_VERSION}</b>. It looks for a new version every time it opens or comes back to the screen,
           and shows a ✨ button on the home screen when one is ready.</p>
@@ -653,6 +666,7 @@ const AFTER = {
   pairs() { startPairs(); },
   ...dict.after,
   ...extras.after,
+  ...car.after,
 };
 
 // ---------- onboarding ----------
@@ -923,6 +937,7 @@ function openSettings() {
       <div class="qstep"><button data-qs="lim" data-val="-1" aria-label="Less">−</button><b>${lim ? fmtMin(lim) : 'No limit · بلا حد'}</b><button data-qs="lim" data-val="1" aria-label="More">+</button></div>
       ${sw('timeWarn', '🔔', 'Tell my child 5 minutes before the end', 'تنبيه قبل النهاية بخمس دقائق')}
     </div>
+    <button class="qrow qcar" data-qs="car"><span>🚗</span><span class="qt"><b>Car mode – listen on the road</b><small lang="ar" dir="rtl">وضع السيارة – استماع فقط</small></span><i>›</i></button>
     <div class="qbox qup"><div class="qhead"><span>🔄</span><b>Version ${APP_VERSION}</b></div>
       <button class="pbtn" data-qs="update">Check for updates · تحقق من التحديثات</button><p class="upmsg"></p></div>
     <button class="pbtn ghost" data-qs="all">All parent settings → · كل الإعدادات</button>
@@ -967,6 +982,7 @@ function sheetClick(t, d) {
   }
   if (d.qs === 'all') { closeSheet(); go('parent'); }
   if (d.qs === 'update') checkUpdate(true);
+  if (d.qs === 'car') { closeSheet(); go('car'); }
 }
 
 // ---------- the star counter ----------
@@ -1196,6 +1212,7 @@ let game = {};
 let cardAuto = false, cardTok = 0;
 function stopGames() {
   extras.stop();
+  car.stop();
   cardAuto = false; cardTok++;
   clearTimeout(game.timer);
   cancelAnimationFrame(game.raf);
@@ -1378,7 +1395,7 @@ setInterval(() => {
   const p = P();
   if (p === GUEST) return;
   if (p.usage.date !== today()) p.usage = { date: today(), seconds: 0, bonus: 0 };
-  if (document.visibilityState !== 'visible' || ['start', 'onboard', 'rest', 'parent'].includes(screen)) return;
+  if (document.visibilityState !== 'visible' || ['start', 'onboard', 'rest', 'parent', 'car'].includes(screen)) return; // car: listening only, the screen is not watched
   p.usage.seconds += 5;
   GR.tick(p, isPlayerOpen() ? 'videos' : GR.sectionOf(screen), 5);
   persist();
@@ -1493,6 +1510,7 @@ document.addEventListener('click', (e) => {
   if (screen === 'parent') return parentClick(t, d);
   if (dict.onClick(t, d)) return;
   if (extras.onClick(t, d)) return;
+  if (car.onClick(t, d)) return;
   if (school?.onClick(t, d)) return;
   sfx.tap();
   if (d.action === 'card-auto') { cardAuto = !cardAuto; if (!cardAuto) { stopVoice(); cardTok++; } render(); return; }
@@ -1582,6 +1600,7 @@ document.addEventListener('touchend', (e) => {
 const PK = () => S.profiles.find((p) => p.id === params.pk);
 function parentClick(t, d) {
   if (d.qs === 'update') return checkUpdate(true);
+  if (d.qs === 'car') return go('car');
   const pk = PK();
   if (d.pk) { readParentInputs(); params.pk = d.pk; persist(); render(); return; }
   const seg = t.closest('[data-seg]');
@@ -1778,7 +1797,7 @@ async function offlinePack(btn) {
   const msg = document.getElementById('packMsg');
   const shell = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './js/app.js', './js/data.js', './js/store.js',
     './js/voice.js', './js/player.js', './js/media.js', './js/dictation.js', './js/dictation-data.js', './js/scenes.js', './js/extras.js', './js/stories-data.js',
-    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js', './js/islam-data.js', './js/gallery.js',
+    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js', './js/islam-data.js', './js/gallery.js', './js/car.js',
     './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './privacy.html'];
   const fonts = ['./fonts/fonts.css', './fonts/baloo-2-latin.woff2', './fonts/baloo-2-latin-ext.woff2', './fonts/baloo-bhaijaan-2-arabic.woff2', './fonts/baloo-bhaijaan-2-latin.woff2', './fonts/baloo-bhaijaan-2-latin-ext.woff2'];
   const pics = allVideos().map((v) => `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`);
@@ -1842,7 +1861,7 @@ async function restore(file) {
 refreshSaved().then((l) => { if (l.length && ['videos', 'islam', 'parent'].includes(screen)) render(); });
 window.addEventListener('online', () => ['videos', 'islam'].includes(screen) && render());
 window.addEventListener('offline', () => ['videos', 'islam'].includes(screen) && render());
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') stopVoice(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !car.isPlaying()) stopVoice(); }); // the car keeps talking
 setVoicePrefs(S.voice);
 setVoiceMode(S.voiceMode);
 initVoice();

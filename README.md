@@ -74,6 +74,11 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   clears the old app files (not progress, saved videos or drawings) and reloads. Parents can also tap **🔄 Check for
   updates** in quick settings or the parent zone. **To release a version:** raise the number in `version.json`,
   `APP_VERSION` in `js/app.js` and `VERSION` in `sw.js`.
+- **v5.3 🚗 Car mode** (hold ⚙️ → Car mode, or the parent zone): listening only, for children in the back seat –
+  stories, duas & dhikr, words, letters, in the child's languages, with the recorded voice. Big ⏮ ⏯ ⏭ buttons on a
+  dark screen; the car's steering-wheel buttons and its "Now Playing" display (Bluetooth / CarPlay audio) work through
+  the Media Session API; the screen stays on while it plays. Not counted as screen time. Videos are never offered in
+  the car. (A real CarPlay app icon needs a native iOS app with Apple's CarPlay audio permission – see STORE_CHECKLIST.md.)
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.
