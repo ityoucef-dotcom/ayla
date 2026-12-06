@@ -1055,3 +1055,29 @@ body.calm .sheetbox, body.calm .ntoast, body.calm .wdot, body.calm .stars b.roll
 .upbar .lbl { align-items: flex-start; }
 .qup .upmsg { margin: 0; font-weight: 700; }
 .qup .upmsg:empty, .pcard .upmsg:empty { display: none; }
+
+/* v5.3 · car mode: dark (no glare at night), very big buttons, nothing that moves except the play pulse */
+.car { background: linear-gradient(170deg, #2b2350, #17122e); color: #fff; border-radius: 34px; padding: 16px 14px 18px;
+  display: flex; flex-direction: column; gap: 16px; box-shadow: var(--clay-hi), 0 16px 34px -10px rgba(0,0,0,.5); }
+.carch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.carch button { background: rgba(255,255,255,.10); color: #fff; border-radius: 20px; padding: 8px 2px; min-height: 76px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: transform .5s var(--spring); }
+.carch button > span:first-child { font-size: 30px; line-height: 1.1; }
+.carch button.on { background: #ffcf4a; color: #2b2350; box-shadow: 0 4px 0 #c99a1f; }
+.carch button:active { transform: scale(.94); transition-duration: .08s; }
+.cart { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 8px 0; }
+.cart-e { font-size: 92px; line-height: 1.1; width: 150px; height: 150px; display: grid; place-items: center; border-radius: 40px; background: rgba(255,255,255,.08); }
+.car.on .cart-e { animation: carpulse 2.4s ease-in-out infinite; }
+@keyframes carpulse { 50% { transform: scale(1.05); } }
+.cart-t { font-size: 26px; } .cart-t .lbl small { opacity: .8; }
+.cart-n { font-size: 16px; opacity: .7; font-weight: 700; }
+.carbtns { display: flex; justify-content: center; align-items: center; gap: 22px; }
+.carbtns button { width: 84px; height: 84px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 34px; transition: transform .5s var(--spring); }
+.carbtns button.big { width: 120px; height: 120px; font-size: 52px; background: #1dd1a1; box-shadow: 0 6px 0 #10a37f; }
+.carbtns button:active { transform: scale(.92); transition-duration: .08s; }
+.carnote { margin: 0; font-size: 13px; opacity: .75; text-align: center; line-height: 1.5; }
+.qrow.qcar i { font-style: normal; font-size: 26px; opacity: .5; }
+body.calm .car.on .cart-e { animation: none; }
+@media (prefers-reduced-motion: reduce) { .car.on .cart-e { animation: none; } }
+.carch .lbl { font-size: 13px; } .carch .lbl b { font-size: 16px; line-height: 1.2; } .carch .lbl small { font-size: 11px; }
+.carnote span { display: block; }
