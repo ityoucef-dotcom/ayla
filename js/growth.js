@@ -18,7 +18,7 @@ export const SECTION_NAMES = {
 export function sectionOf(screen) {
   if (['videos'].includes(screen)) return 'videos';
   if (['learn', 'card', 'arabic', 'lfirst', 'lsound', 'lbuild'].includes(screen)) return 'learn';
-  if (['play', 'find', 'bubbles', 'pairs', 'count', 'sounds', 'shadow', 'math', 'sort', 'odd', 'btap', 'bpeek', 'bcolor', 'baby'].includes(screen)) return 'games';
+  if (['play', 'find', 'bubbles', 'pairs', 'count', 'sounds', 'shadow', 'math', 'sort', 'odd', 'btap', 'bpeek', 'bcolor', 'baby', 'feed', 'fish', 'catch', 'puzzle', 'garden', 'trace'].includes(screen)) return 'games';
   if (['dmap', 'dlesson', 'dplay', 'dresult'].includes(screen)) return 'write';
   if (['islam', 'tasbih', 'prophets', 'pillars', 'names', 'months', 'wudu', 'salah', 'iquiz'].includes(screen)) return 'islam';
   if (['stories', 'story'].includes(screen)) return 'stories';

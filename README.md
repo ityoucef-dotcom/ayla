@@ -92,7 +92,19 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
     meanings, the 12 Hijri months (this month is marked), wudu and salah steps (read-along, then put them in order) and
     a 26-question Islamic quiz. Prophets are never pictured (only objects and nature), and no Quran verse is quoted.
   - **🎲 Surprise me!** on every home: opens a random activity that suits the child's age and languages.
-  - New text is read by the device voice (there are no studio recordings for it yet).
+- **v5.5 real voices, real sounds, real games** (`js/games.js`, `js/sounds.js`, `audio/sfx/`):
+  - **Every sentence is now spoken by the natural neural voice**: stories, prophet stories, story questions, Know my
+    deen, word of the day, manners, tasbih, the letter games and every new game line were recorded (about 2,600 new
+    clips). The robotic device voice is only a fallback for the child's own name when it is not Ayla.
+  - **Real animal and vehicle sounds** (openly licensed recordings from Wikimedia Commons, credits in
+    `audio/sfx/CREDITS.md`): "Who says?" now plays the real moo, bark or siren instead of reading out "nee-naw", and
+    picture cards, Tap & hear and the garden play the real sound too.
+  - **New Play screen with real games**: 🥕 Feed the animal (drag food to the hungry animal; it munches or says "no,
+    thank you"), 🎣 Fishing (catch the fish by colour, number or letter), 🧺 Catch the fruit (move the basket),
+    🧩 Jigsaw (2×2 up to 4×4 picture puzzles), 🌷 Peekaboo garden (tap the animals that pop up), ✍️ Letter tracing
+    (trace Arabic/English letters and numbers with a rainbow brush), plus Pairs and Bubbles.
+  - The old quiz games (Find it, Count it, Who says?, Shadows, Sort it, Odd one out, Math stars, My letters) moved to
+    **Learn → 🧠 Quiz corner**.
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.
@@ -111,8 +123,9 @@ py serve.py        # http://localhost:8780
 
 ## Files
 - `index.html`, `css/styles.css`, `js/app.js` (screens, games, parent zone), `js/player.js` (locked YouTube player),
-  `js/voice.js` (speech + sound effects), `js/store.js` (settings on device), `js/data.js` (all videos and cards — edit here to add content),
+  `js/voice.js` (speech + sound effects), `js/sounds.js` (real animal/vehicle sounds), `js/games.js` (Play games), `js/store.js` (settings on device), `js/data.js` (all videos and cards — edit here to add content),
   `js/dictation.js` + `js/dictation-data.js` (Listen & Write and its word lists), `js/scenes.js` (SVG backgrounds), `js/media.js` (saved videos in IndexedDB + offline pack).
 - `sw.js` offline cache — bump `VERSION` on each release.
 - `android-app/` Capacitor wrapper; `desktop-app/` Electron wrapper (Windows EXE); `.github/workflows/apps.yml` builds the APK and EXE on GitHub (no Android Studio needed).
-- `tools/make_icons.py` redraws the icons.
+- `tools/make_icons.py` redraws the icons. `tools/phrases.html` + `tools/record.py` record the natural voice for every
+  sentence (set `HTTPS_PROXY` if you are behind a proxy).

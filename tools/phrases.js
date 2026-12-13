@@ -3,8 +3,13 @@
 // It mirrors the sentences written in js/app.js, js/extras.js and js/dictation.js – when you add a new
 // spoken sentence there, add it here too, then run the recorder again (only new pieces are recorded).
 import { LEARN_TOPICS, DHIKR, DUAS, VIDEO_CATS } from '../js/data.js';
-import { STORIES } from '../js/stories-data.js';
+import { STORIES, STORY_Q } from '../js/stories-data.js';
+import { WOTD } from '../js/wotd-data.js';
+import { ADAB, TASBIH } from '../js/islam-data.js';
+import { AR_WORDS, PILLARS, IMAN, NAMES, MONTHS, STEPS, IQUIZ } from '../js/fun-data.js';
+import { FEED, PUZZLES } from '../js/games.js';
 import { DICT_LEVELS } from '../js/dictation-data.js';
+import { PASSAGES, SEERAH } from '../js/school-data.js';
 import { chunks, clipKey, normText } from '../js/voice.js';
 
 // The child's name is recorded inside sentences ("Great job, Ayla!"). Other names use the phone voice.
@@ -128,7 +133,84 @@ for (const lang of ['ar', 'en']) {
   }
 }
 
+// ---------- v5–v5.5: everything added since the first recordings ----------
+const PR_AR = ['أحسنتِ', 'أحسنتَ', 'ممتاز', 'رائع', 'برافو', 'ما شاء الله'], PR_EN = ['Great job', 'Excellent', 'Wonderful', 'Well done', 'Amazing'];
+each(PR_AR, (x) => ar(`${x}!`)); each(PR_EN, (x) => en(`${x}!`));
+const NAME_AR = NAMES_AR[3], NAME_EN = 'Ayla';
+const both2 = (t, f) => [true, false].forEach((fem) => f(fill(t, NAME_AR, fem), fem));
+// story questions
+for (const q of Object.values(STORY_Q)) {
+  both2(q.ar, (t) => ar(t)); en(fill(q.en, NAME_EN, true));
+  for (const o of q.o) { both2(o[1], (t) => ar(t)); en(fill(o[2], NAME_EN, true)); }
+}
+for (const s of STORIES) { both2(s.ar, (t) => ar(t)); en(fill(s.en, NAME_EN, true));
+  for (const pg of s.pages) { both2(pg.ar, (t) => ar(t)); en(fill(pg.en, NAME_EN, true)); } }
+// word of the day
+for (const [w, x] of Object.entries(WOTD)) { ar(x.ar); en(x.en); en(w); }
+each(['كلمة اليوم:', 'أحسنتِ! نجمة جديدة', 'أحسنتَ! نجمة جديدة'], ar); each(['Word of the day:', 'Well done! A new star!'], en);
+// manners, tasbih
+for (const x of ADAB) { ar(`${x.tAr}. ${x.ar}`); en(`${x.tEn}. ${x.en}`); ar(x.tAr); en(x.tEn); }
+for (const x of TASBIH) { ar(x.ar); ar(`${x.ar}. أحسنتِ!`); ar(`${x.ar}. أحسنتَ!`); en(`${x.tr}. Well done!`); en(x.tr); }
+// know my deen
+for (const x of [...PILLARS, ...IMAN]) { ar(`${x.ar}: ${x.xAr}`); en(`${x.en}. ${x.xEn}`); }
+for (const x of NAMES) { ar(`${x.ar}: ${x.xAr}`); en(`${x.tr}, ${x.en}. ${x.xEn}`); }
+for (const x of MONTHS) { ar(`${x.ar}${x.xAr ? `: ${x.xAr}` : ''}`); en(`${x.en}${x.xEn ? `. ${x.xEn}` : ''}`); }
+for (const S of Object.values(STEPS)) for (const [, a, e] of S.steps) { ar(a); en(e); }
+for (let n = 1; n <= 10; n++) { ar(`ما هي الخطوة رقم ${n}؟`); en(`What is step number ${n}?`); }
+each(PR_AR, (p) => { ar(`${p}! رتّبتِ كل الخطوات`); ar(`${p}! رتّبت كل الخطوات`); });
+each(PR_EN, (p) => en(`${p}! You put all the steps in order!`));
+each(['رتّبي الخطوات', 'رتّب الخطوات', 'مفاجأة!', 'أين هو؟', 'ها هو!'], ar); each(['Put the steps in order', 'Surprise!', 'Where is it?'], en);
+for (const q of IQUIZ) { const [qa, qe, os] = Array.isArray(q) ? q : [q.ar, q.en, q.o]; ar(qa); en(qe); for (const o of os) { ar(o[1]); en(o[2]); } }
+// Arabic letter games
+const LET = LEARN_TOPICS.find((t) => t.id === 'arabic').items;
+const lname = (l) => LET.find((x) => (x.letter || x.e) === l)?.ar.split('،')[0] || l;
+const first = (w) => (/^[أإآا]/.test(w) ? 'أ' : w[0]);
+for (const x of [...LET.map((i) => i.word), ...AR_WORDS.map((i) => i.w)]) { ar(`بأيّ حرفٍ تبدأ كلمة: ${x}؟`); ar(`${lname(first(x))}، ${x}`); ar(x); }
+for (const x of LET) { ar(`أين حرف ${x.ar.split('،')[0]}؟`); ar(x.ar); }
+for (const x of AR_WORDS) { ar(`ركّبي كلمة: ${x.w}`); ar(`ركّب كلمة: ${x.w}`); }
+// sort, odd one out, baby corner (item names are already above)
+for (const t of LEARN_TOPICS) for (const it of t.items) {
+  if (t.arOnly || t.enOnly) continue;
+  ar(`أين يذهب: ${it.ar}؟`); en(`Where does the ${it.en.toLowerCase()} go?`);
+  ar(`ها هو! ${it.ar}!`); en(`Peekaboo! A ${it.en.toLowerCase()}!`);
+  
+}
+each(['أيّها مختلف؟', 'من يصدر هذا الصوت؟'], ar); each(['Which one is different?', 'Who makes this sound?'], en);
+// v5.5 games
+for (const a of FEED) {
+  ar(`ماذا ${a.f ? 'تأكل' : 'يأكل'} ${a.ar}؟`); en(`What does the ${a.en} eat?`);
+  ar(`يمّ! ${a.ar} ${a.f ? 'تحب' : 'يحب'} ${a.far}`); en(`Yum! The ${a.en} loves ${a.fen}!`);
+}
+each(['لا، شكرًا!'], ar); each(['No, thank you!'], en);
+const FEM = ['الحمراء', 'الزرقاء', 'الصفراء', 'الخضراء', 'البرتقالية', 'البنفسجية', 'الوردية'];
+for (const v of ['اصطادي', 'اصطد']) {
+  ar(`${v} سمكة!`); FEM.forEach((c) => ar(`${v} السمكة ${c}`));
+  for (let n = 1; n <= 20; n++) ar(`${v} السمكة رقم ${n}`);
+  [...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'].forEach((l) => ar(`${v} السمكة التي عليها حرف ${l}`));
+}
+en('Catch a fish!'); each(['Red', 'Blue', 'Yellow', 'Green', 'Orange', 'Purple', 'Pink'], (c) => en(`Catch the ${c.toLowerCase()} fish`));
+for (let n = 1; n <= 20; n++) en(`Catch fish number ${n}`);
+[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach((l) => { en(`Catch the fish with the letter ${l}`); en(`${l}!`); });
+[...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'].forEach((l) => ar(`${l}!`));
+each(['ليست هذه! حاولي مرة أخرى', 'ليست هذه! حاول مرة أخرى', 'التقطي الفاكهة بالسلة!', 'التقط الفاكهة بالسلة!', 'ركّبي الصورة!', 'ركّب الصورة!',
+  'اضغطي على الحيوانات عندما تظهر!', 'اضغط على الحيوانات عندما تظهر!'], ar);
+each(['Not that one! Try again!', 'Catch the fruit in the basket!', 'Put the picture together!', 'Tap the animals when they pop up!'], en);
+for (const z of PUZZLES) { ar(`${z.ar}!`); en(`${z.en}!`); }
+// 8–12: reading passages and seerah chapters (read aloud on request)
+for (const x of PASSAGES) add(x.text, x.l);
+for (const c of SEERAH) { ar(c.text.ar); en(c.text.en); }
+// greeting, drawing hints
+each(['ماذا تريدين أن تفعلي اليوم؟', 'ماذا تريد أن تفعل اليوم؟', 'ارسمي شيئًا أولًا', 'ارسم شيئًا أولًا', 'ارسمي ما تحبين', 'ارسم ما تحب',
+  'محفوظة في رسوماتك', 'رسمة جميلة'], ar);
+each(['What would you like to do today?', 'Draw something first!', 'Draw anything you like!', 'It is in your drawings!'], en);
+for (const n of NAMES_AR) ar(`أهلًا يا ${n}!`);
+// odd one out: "<item>! It is not in <group>"
+for (const t of LEARN_TOPICS) { ar(`ليس من ${t.ar}`); en(`It is not in ${t.en.toLowerCase()}`); }
+// tile labels collected from every screen by tools/collect.mjs
+for (const [a, e] of (globalThis.__labels || [])) { if (a) ar(a); if (e) en(e); }
+
 const list = [...out.values()];
 await fetch('/__phrases', { method: 'POST', body: JSON.stringify(list) });
 document.body.textContent = `✅ ${list.length} pieces saved to tools/phrases.json`;
+window.__phrasesList = list;
 window.__phrasesDone = list.length;
