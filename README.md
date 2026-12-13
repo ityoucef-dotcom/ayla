@@ -128,4 +128,5 @@ py serve.py        # http://localhost:8780
 - `sw.js` offline cache — bump `VERSION` on each release.
 - `android-app/` Capacitor wrapper; `desktop-app/` Electron wrapper (Windows EXE); `.github/workflows/apps.yml` builds the APK and EXE on GitHub (no Android Studio needed).
 - `tools/make_icons.py` redraws the icons. `tools/phrases.html` + `tools/record.py` record the natural voice for every
-  sentence (set `HTTPS_PROXY` if you are behind a proxy).
+  sentence (set `HTTPS_PROXY` if you are behind a proxy). `tools/get_sounds.py` fetches the real sounds listed in
+  `tools/sounds.json` from Wikimedia Commons (needs ffmpeg and numpy) and rewrites the credits.

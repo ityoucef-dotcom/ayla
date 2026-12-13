@@ -7,3 +7,4 @@ desktop-app/dist/
 desktop-app/icon.png
 *.exe
 .claude/
+tools/sfx-raw/
