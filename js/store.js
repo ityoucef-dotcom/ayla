@@ -32,7 +32,7 @@ export const TIERS = {
   early: { en: 'Early readers', ar: 'القارئ الصغير', years: '5–7', e: '🎒' },
   junior: { en: 'Junior scholars', ar: 'العالِم الصغير', years: '8–12', e: '🎓' },
 };
-export const AGES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export const AGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 export const thisYear = () => new Date().getFullYear();
 export function yearsOld(p) { return p?.birthYear ? Math.max(1, thisYear() - p.birthYear) : null; }
 export function tierOf(p) {
@@ -41,6 +41,8 @@ export function tierOf(p) {
   if (y == null) return p?.age === 'big' ? 'early' : 'tiny';
   return y <= 4 ? 'tiny' : y <= 7 ? 'early' : 'junior';
 }
+// under 2 (v5.4): the 2–4 group with a calmer home, the Baby corner, meant to be used with a grown-up
+export function isBaby(p) { const y = yearsOld(p); return y != null && y < 2 && (!p.tier || p.tier === 'auto'); }
 export const ageFromYears = (y) => (y <= 5 ? 'little' : 'big');
 // how the child sees languages: lang = what is taught/spoken (ar | en | both), uiLang = the main one, which also sets the direction
 export const LANG_MODES = { ar: ['ar', 'ar'], arEn: ['both', 'ar'], enAr: ['both', 'en'], en: ['en', 'en'] };

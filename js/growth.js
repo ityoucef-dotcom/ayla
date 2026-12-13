@@ -17,10 +17,10 @@ export const SECTION_NAMES = {
 // which screen belongs to which part of the app (for "time by section")
 export function sectionOf(screen) {
   if (['videos'].includes(screen)) return 'videos';
-  if (['learn', 'card'].includes(screen)) return 'learn';
-  if (['play', 'find', 'bubbles', 'pairs', 'count', 'sounds', 'shadow', 'math'].includes(screen)) return 'games';
+  if (['learn', 'card', 'arabic', 'lfirst', 'lsound', 'lbuild'].includes(screen)) return 'learn';
+  if (['play', 'find', 'bubbles', 'pairs', 'count', 'sounds', 'shadow', 'math', 'sort', 'odd', 'btap', 'bpeek', 'bcolor', 'baby'].includes(screen)) return 'games';
   if (['dmap', 'dlesson', 'dplay', 'dresult'].includes(screen)) return 'write';
-  if (['islam', 'tasbih'].includes(screen)) return 'islam';
+  if (['islam', 'tasbih', 'prophets', 'pillars', 'names', 'months', 'wudu', 'salah', 'iquiz'].includes(screen)) return 'islam';
   if (['stories', 'story'].includes(screen)) return 'stories';
   if (['draw', 'music', 'gallery'].includes(screen)) return 'create';
   if (['study', 'sread', 'spass', 'squiz', 'sseerah', 'schap'].includes(screen)) return 'study';
