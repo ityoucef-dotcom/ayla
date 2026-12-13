@@ -367,10 +367,12 @@ export function createExtras(ctx) {
     if (kind === 'sounds') {
       // v5.5: real recorded sounds when we have them (a real cow, a real fire-truck siren)
       const real = items(['animals', 'vehicles', 'bugs', 'sea']).filter((x) => soundFor(x.e));
-      const pool = real.length >= 4 ? real : items(['animals', 'vehicles', 'bugs']).filter((x) => x.sAr && x.sEn);
+      const said = items(['animals', 'vehicles', 'bugs']).filter((x) => x.sAr && x.sEn);
       const n = big || st.lvl > 3 ? 4 : 3;
-      const chosen = shuffle(pool).slice(0, n);
-      const target = pick(chosen);
+      // the answer always has a real sound when there is one; the other choices can be any animal or vehicle
+      const target = pick(real.length ? real : said);
+      const others = shuffle([...new Map([...real, ...said].filter((x) => x.e !== target.e).map((x) => [x.e, x])).values()]).slice(0, n - 1);
+      const chosen = shuffle([target, ...others]);
       opts = chosen; answer = chosen.indexOf(target);
       st.snd = soundFor(target.e);
       stage = st.snd ? '<button class="sbubble pop-in sreal" data-x="ask">🔊🎵</button>'
