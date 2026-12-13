@@ -79,6 +79,20 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   dark screen; the car's steering-wheel buttons and its "Now Playing" display (Bluetooth / CarPlay audio) work through
   the Media Session API; the screen stays on while it plays. Not counted as screen time. Videos are never offered in
   the car. (A real CarPlay app icon needs a native iOS app with Apple's CarPlay audio permission – see STORE_CHECKLIST.md.)
+- **v5.4 richer activities** (`js/fun.js`, `js/fun-data.js`):
+  - **👶 Baby corner (under 2)**: age 1 can now be chosen. Its home has a "play together" note and a 15-minute daily
+    limit (WHO / AAP advice: very little screen time under 2, always with a grown-up). Activities: Tap & hear (tap
+    anywhere, an animal pops up and says its name and sound), Peekaboo, full-screen Colours, bubbles, music, picture
+    cards, lovely words. No stars to chase.
+  - **🔤 My letters** (Play, when Arabic is on): First letter (picture → which letter does it start with?), Find the
+    letter (hear its name, tap it) and Build the word (tap the letters in order; the joined word appears).
+  - **New games**: 🧺 Sort it (two baskets, all ages), 🤔 Odd one out (5+), and Tap & hear / Peekaboo for 2–4.
+  - **🌟 Know my deen** (Islam screen): 5 prophet stories (Nuh, Yunus, Ibrahim & Ismail, Musa, Sulayman, peace be upon
+    them, each with an end question), the 5 pillars of Islam and 6 of iman, 15 of Allah's beautiful names with
+    meanings, the 12 Hijri months (this month is marked), wudu and salah steps (read-along, then put them in order) and
+    a 26-question Islamic quiz. Prophets are never pictured (only objects and nature), and no Quran verse is quoted.
+  - **🎲 Surprise me!** on every home: opens a random activity that suits the child's age and languages.
+  - New text is read by the device voice (there are no studio recordings for it yet).
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.

@@ -1081,3 +1081,81 @@ body.calm .car.on .cart-e { animation: none; }
 @media (prefers-reduced-motion: reduce) { .car.on .cart-e { animation: none; } }
 .carch .lbl { font-size: 13px; } .carch .lbl b { font-size: 16px; line-height: 1.2; } .carch .lbl small { font-size: 11px; }
 .carnote span { display: block; }
+
+/* ===== v5.4: Baby corner, Arabic letter games, sorting, Know my deen, Surprise ===== */
+.bnote { text-align: center; background: rgba(255,255,255,.9); border-radius: 18px; padding: 8px 14px; margin: 0 0 14px; display: flex; justify-content: center; font-weight: 700; }
+.surprise { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin: 18px 0 6px; min-height: 72px; border-radius: 26px; font-size: 24px; font-weight: 800;
+  color: #fff; background: linear-gradient(135deg, #ff6b9d, #a55eea 55%, #54a0ff); box-shadow: var(--clay-hi), 0 7px 0 #6c3fd8; }
+.surprise:active { transform: translateY(5px); box-shadow: var(--clay-hi), 0 2px 0 #6c3fd8; }
+.surprise .lbl { align-items: flex-start; } .surprise .lbl small { color: #fff; opacity: .9; }
+/* tap & hear */
+.bstage { position: relative; height: calc(100dvh - 130px); border-radius: 30px; overflow: hidden; touch-action: none;
+  background: radial-gradient(circle at 30% 20%, #fff8d6, #ffe0f0 45%, #d6ecff); box-shadow: var(--shadow); }
+.bhint { position: absolute; inset: 0; display: grid; place-items: center; font-size: 90px; margin: 0; animation: pulse 1.4s infinite; }
+.bpop { position: absolute; font-size: 110px; line-height: 1; transform: translate(-50%, -50%); pointer-events: none; animation: bpop 1.8s ease-out forwards; }
+@keyframes bpop { 0% { scale: .2; opacity: 0; } 15% { scale: 1.15; opacity: 1; } 30% { scale: 1; } 80% { opacity: 1; } 100% { scale: 1.3; opacity: 0; translate: 0 -60px; } }
+/* peekaboo */
+.bpeek { display: grid; place-items: center; min-height: calc(100dvh - 140px); }
+.peek { width: min(80vw, 380px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd6e7, #ff9ec4); box-shadow: var(--clay-hi), 0 12px 0 #e0709c;
+  display: grid; place-items: center; font-size: min(42vw, 200px); }
+.peek.open { background: radial-gradient(circle at 35% 30%, #fffbe0, #ffe066); box-shadow: var(--clay-hi), 0 12px 0 #d9a22b; }
+.peek .pfriend { animation: popin .45s cubic-bezier(.3,1.6,.5,1); } .peek .pcover { animation: wobble .6s; }
+/* colours */
+.bcolor { width: 100%; min-height: calc(100dvh - 140px); border-radius: 30px; background: var(--bc); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  box-shadow: inset 0 0 0 6px rgba(255,255,255,.5), var(--shadow); font-size: 34px; }
+.bcolor .blob { width: 46%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.35); animation: pulse 1.6s infinite; }
+.bcolor .lbl { background: #fff; border-radius: 22px; padding: 8px 22px; }
+/* letter games */
+.lword { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; border-radius: 28px; padding: 12px 28px; box-shadow: var(--shadow); }
+.lwe { font-size: 90px; line-height: 1.1; } .lww { font-size: 40px; color: #0b6e54; }
+.lear { font-size: 96px; line-height: 1.1; }
+.qletter { font-size: min(22vw, 110px); font-weight: 800; color: #10ac84; line-height: 1; }
+.sortitem span { display: block; font-size: 110px; line-height: 1.1; animation: float 2s infinite ease-in-out; }
+.choices.n2 .choice { aspect-ratio: 1.05; }
+.basket { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.basket .be { font-size: min(18vw, 84px); line-height: 1.1; }
+.iqo { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; text-align: center; }
+.iqe { font-size: min(13vw, 64px); line-height: 1.1; } .iqe .qnum { font-size: min(14vw, 70px); }
+.f-iquiz .choice { aspect-ratio: auto; min-height: 150px; }
+.f-iquiz .lbl.tiny { font-size: 15px; }
+.fscore { text-align: center; font-size: 20px; font-weight: 800; margin-top: 12px; }
+.bpic { display: inline-flex; flex-direction: column; align-items: center; } .bwe { font-size: 80px; line-height: 1.1; } .bpic small { font-size: 16px; color: var(--ink2); }
+.bslots { display: flex; justify-content: center; gap: 10px; min-height: 96px; margin: 8px 0 20px; flex-wrap: wrap; }
+.bslot { width: 74px; height: 86px; border-radius: 20px; border: 4px dashed #a5d8c8; background: rgba(255,255,255,.7); display: grid; place-items: center; font: 800 52px/1 var(--font, inherit); color: #0b6e54; }
+.bslot.filled { border-style: solid; border-color: #10ac84; background: #eafff7; animation: popin .3s; }
+.bword { font-size: 84px; color: #0b6e54; background: #fff; border-radius: 28px; padding: 4px 34px; box-shadow: var(--shadow); }
+.btiles { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.btile { width: 84px; height: 92px; border-radius: 22px; background: linear-gradient(#fff, #f2fff9); box-shadow: var(--clay-hi), 0 6px 0 #10ac84; font-size: 54px; font-weight: 800; color: #0b6e54; }
+.btile:active { transform: translateY(4px); box-shadow: 0 2px 0 #10ac84; }
+.btile.used { opacity: .25; box-shadow: none; } .btile.hint { animation: pulse 1s infinite; outline: 4px solid #feca57; }
+/* know my deen */
+.deen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.deent { --c: #10ac84; background: linear-gradient(#fff, color-mix(in srgb, var(--c) 14%, #fff)); border-radius: 22px; padding: 10px 4px; min-height: 108px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 3px solid color-mix(in srgb, var(--c) 55%, #fff); }
+.deent .de { font-size: 38px; line-height: 1.1; } .deent .lbl.tiny { font-size: 15px; text-align: center; }
+.deent:active, .icard:active, .ncard:active, .stepc:active { transform: var(--press, translateY(3px)); }
+.icards { display: grid; gap: 12px; margin-bottom: 20px; }
+.icard { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 24px; padding: 12px 16px; text-align: start; }
+.icard .de { font-size: 40px; display: flex; align-items: center; gap: 8px; flex: none; }
+.icard .dt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.inum { font-size: 18px; background: #10ac84; color: #fff; border-radius: 50%; width: 32px; height: 32px; display: grid; place-items: center; flex: none; }
+.ix { display: flex; flex-direction: column; gap: 2px; color: var(--ink2); font-size: 15px; font-weight: 700; }
+.icard.now { outline: 4px solid #feca57; background: #fffbe6; }
+.nowtag { font-style: normal; background: #feca57; border-radius: 12px; padding: 2px 10px; align-self: flex-start; }
+.names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ncard { background: linear-gradient(160deg, #fffdf2, #fff3c4); border-radius: 24px; padding: 14px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; border: 3px solid #f7d774; }
+.nar { font-size: 32px; color: #8a5a00; } .ncard small { font-weight: 800; color: #7a6a3a; font-size: 14px; }
+.nx { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink2); font-weight: 700; }
+.steps { display: grid; gap: 10px; margin-bottom: 16px; }
+.stepc { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 22px; padding: 10px 14px; text-align: start; border: 3px solid transparent; }
+.stepc .sn { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #2e86de; color: #fff; display: grid; place-items: center; font-weight: 800; }
+.stepc .se { font-size: 36px; flex: none; }
+.stepc.on { border-color: #feca57; background: #fffbe6; transform: scale(1.02); }
+.stepc.ok { border-color: #1dd1a1; background: #eafff7; } .stepc.ok .sn { background: #1dd1a1; }
+.stepc.mix .sn { visibility: hidden; }
+.stepc.hint { animation: pulse 1s infinite; border-color: #feca57; }
+.steps.placed { margin-bottom: 8px; }
+.steps.pool { border-top: 3px dashed rgba(0,0,0,.12); padding-top: 14px; }
+.stepnext { text-align: center; font-size: 22px; font-weight: 800; background: rgba(255,255,255,.7); border-radius: 18px; padding: 8px; border: 3px dashed #2e86de; }
+body.calm .bpop, body.calm .bhint, body.calm .bcolor .blob, body.calm .sortitem span { animation: none; }
+body.calm .bpop { opacity: 1; }

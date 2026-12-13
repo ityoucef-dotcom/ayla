@@ -90,6 +90,47 @@ export const STORIES = [
     { e: '🤗💛', ar: 'قالت ماما: جزاك الله خيرًا يا {n}!', en: 'Mom said: JazakAllahu khayran, {n}!' },
     { e: '✨', ar: 'مساعدة الوالدين عمل يحبه الله.', en: 'Helping our parents is something Allah loves.' },
   ]},
+  // ---- Prophet stories (v5.4): told simply, with no pictures of the prophets (only objects and nature),
+  // with "peace be upon him", and no Quran verse quoted word for word (the device voice reads these).
+  { id: 'nuh', prophet: true, e: '🚢', color: '#2E86DE', ar: 'سفينة نوح عليه السلام', en: "Prophet Nuh's ship", pages: [
+    { e: '🏞️', ar: 'كان نبيُّ الله نوحٌ عليه السلام يدعو قومه إلى عبادة الله وحده، سنواتٍ طويلة.', en: 'Prophet Nuh, peace be upon him, called his people to worship Allah alone, for many, many years.' },
+    { e: '🪵🔨', ar: 'أمره الله أن يصنع سفينةً كبيرة، فصار يبنيها، وبعض الناس يضحكون منه.', en: 'Allah told him to build a big ship. He kept building, even when some people laughed at him.' },
+    { e: '🐘🦒🐑', ar: 'ثم جاءت الحيوانات، من كل نوعٍ اثنان، وركب معه المؤمنون.', en: 'Then the animals came, two of each kind, and the believers got on board with him.' },
+    { e: '🌧️🌊', ar: 'نزل المطر الكثير وفاض الماء، والسفينة تجري فوق الأمواج بأمر الله.', en: "Lots of rain fell and the water rose. The ship sailed on the waves by Allah's command." },
+    { e: '⛰️☀️', ar: 'ثم توقف المطر، ورست السفينة على جبل، ونزل الجميع بسلام.', en: 'Then the rain stopped, the ship rested on a mountain, and everyone came down safely.' },
+    { e: '🤲', ar: 'تعلّمنا من نوح عليه السلام: الصبر، والثقة بالله دائمًا.', en: 'Nuh teaches us to be patient and to always trust Allah.' },
+  ]},
+  { id: 'yunus', prophet: true, e: '🐳', color: '#0FB9B1', ar: 'يونس عليه السلام والحوت', en: 'Prophet Yunus and the whale', pages: [
+    { e: '🌊⛵', ar: 'خرج نبيُّ الله يونس عليه السلام من بين قومه، وركب سفينةً في البحر.', en: 'Prophet Yunus, peace be upon him, left his people and sailed away on a ship.' },
+    { e: '🌪️🌊', ar: 'هاجت الأمواج، فوقع يونس في البحر، فابتلعه حوتٌ كبير.', en: 'The waves grew wild. Yunus went into the sea, and a big whale swallowed him.' },
+    { e: '🐳🌑', ar: 'كان الظلام شديدًا في بطن الحوت، فتذكّر يونس ربَّه، وسبّح الله واستغفره كثيرًا.', en: 'It was very dark inside the whale. Yunus remembered Allah, praised Him and asked Him for forgiveness again and again.' },
+    { e: '🏖️', ar: 'فسمع الله دعاءه، وأخرجه الحوتُ إلى الشاطئ سالمًا.', en: 'Allah heard his prayer, and the whale put him out on the shore, safe.' },
+    { e: '🌿', ar: 'وأنبت الله له نبتةً يستظل بها حتى صار قويًّا.', en: 'Allah made a plant grow to give him shade until he was strong again.' },
+    { e: '🤲', ar: 'تعلّمنا من يونس عليه السلام: إذا ضاق علينا أمر، ندعو الله، فهو يسمعنا.', en: 'Yunus teaches us: when things are hard, we call on Allah, and He hears us.' },
+  ]},
+  { id: 'kaaba', prophet: true, e: '🕋', color: '#8854D0', ar: 'إبراهيم وإسماعيل يبنيان الكعبة', en: 'Ibrahim and Ismail build the Kaaba', pages: [
+    { e: '🏜️', ar: 'زار نبيُّ الله إبراهيمُ عليه السلام ابنَه إسماعيلَ في مكة.', en: 'Prophet Ibrahim, peace be upon him, visited his son Ismail in Makkah.' },
+    { e: '🧱', ar: 'أمر الله إبراهيم أن يبني الكعبة، بيتًا لعبادة الله.', en: 'Allah told Ibrahim to build the Kaaba, a house for worshipping Allah.' },
+    { e: '🪨🤝', ar: 'كان إسماعيل عليه السلام يأتي بالحجارة، وإبراهيم يبني، وهما يتعاونان.', en: 'Ismail, peace be upon him, brought the stones and Ibrahim built. They worked together.' },
+    { e: '🤲', ar: 'وكانا يدعوان الله أن يتقبّل منهما عملهما.', en: 'And they asked Allah to accept their work.' },
+    { e: '🕋', ar: 'واليوم يأتي المسلمون من كل العالم ليطوفوا حول الكعبة.', en: 'Today Muslims come from all over the world to walk around the Kaaba.' },
+    { e: '💚', ar: 'تعلّمنا: نتعاون في الخير، ونحب بيوت الله.', en: 'We learn to help each other in good deeds, and to love the houses of Allah.' },
+  ]},
+  { id: 'musa', prophet: true, e: '🌊', color: '#4B7BEC', ar: 'موسى عليه السلام والبحر', en: 'Prophet Musa and the sea', pages: [
+    { e: '👑', ar: 'كان فرعون ملكًا ظالمًا يؤذي بني إسرائيل.', en: 'Pharaoh was an unjust king who hurt the Children of Israel.' },
+    { e: '🌙🐪', ar: 'أمر الله نبيَّه موسى عليه السلام أن يخرج بقومه في الليل.', en: 'Allah told Prophet Musa, peace be upon him, to leave with his people at night.' },
+    { e: '🌊😟', ar: 'وصلوا إلى البحر، وفرعون وجنوده خلفهم، فخاف القوم.', en: 'They reached the sea, with Pharaoh and his soldiers behind them. The people were afraid.' },
+    { e: '🌊🛤️🌊', ar: 'قال موسى: الله معي. وضرب البحر بعصاه بأمر الله، فانشقّ البحر طريقًا يابسًا.', en: "Musa said: Allah is with me. By Allah's command he struck the sea with his stick, and the sea opened into a dry path." },
+    { e: '🏝️', ar: 'عبر موسى وقومه بسلام، ونجّاهم الله.', en: 'Musa and his people crossed safely. Allah saved them.' },
+    { e: '💪', ar: 'تعلّمنا من موسى عليه السلام: الله ينصر من يثق به.', en: 'Musa teaches us: Allah helps those who trust Him.' },
+  ]},
+  { id: 'sulayman', prophet: true, e: '🐜', color: '#FA8231', ar: 'سليمان عليه السلام والنملة', en: 'Prophet Sulayman and the ant', pages: [
+    { e: '👑', ar: 'أعطى الله نبيَّه سليمان عليه السلام مُلكًا عظيمًا، وعلّمه أن يفهم كلام الطير.', en: 'Allah gave Prophet Sulayman, peace be upon him, a great kingdom, and taught him to understand the birds.' },
+    { e: '🐎🐎🐎', ar: 'سار سليمان مع جيشه الكبير.', en: 'Sulayman marched with his big army.' },
+    { e: '🐜🐜🐜', ar: 'وصلوا إلى وادٍ فيه نمل، فنادت نملةٌ صغيرة: يا نمل، أسرعوا إلى بيوتكم، كي لا يدوسكم الجيش دون أن يروكم!', en: 'They came to a valley of ants. A little ant called: Ants, hurry into your homes, so the army does not step on you without seeing you!' },
+    { e: '😊', ar: 'سمعها سليمان فتبسّم، وشكر الله على نعمه.', en: 'Sulayman heard her and smiled, and he thanked Allah for His blessings.' },
+    { e: '🐜💛', ar: 'تعلّمنا: نرحم الحيوانات، حتى النملة الصغيرة، ونشكر الله على كل نعمة.', en: 'We learn to be kind to animals, even a tiny ant, and to thank Allah for every blessing.' },
+  ]},
 ];
 
 // A question after "The end": three pictures, the first one is right (the screen mixes them).
@@ -106,4 +147,9 @@ export const STORY_Q = {
   truth: { ar: 'ماذا {فعلت|فعل} {n} بعد أن انكسر الكوب؟', en: 'What did {n} do after the cup broke?', o: [['🗣️', 'قال{ت|} الصدق', 'Told the truth'], ['🙈', '{اختبأت|اختبأ}', 'Hid'], ['🏃', 'هرب{ت|}', 'Ran away']] },
   salam: { ar: 'ماذا نقول عندما نلتقي بالناس؟', en: 'What do we say when we meet people?', o: [['👋', 'السلام عليكم', 'Assalamu alaikum'], ['😴', 'تصبح على خير', 'Good night'], ['🍽️', 'بسم الله', 'Bismillah']] },
   helper: { ar: 'كيف {ساعدت|ساعد} {n} ماما؟', en: 'How did {n} help Mom?', o: [['🧸', '{رتّبت|رتّب} الألعاب', 'Put the toys away'], ['📺', '{شاهدت|شاهد} التلفاز', 'Watched TV'], ['😴', '{نامت|نام}', 'Went to sleep']] },
+  nuh: { ar: 'ماذا بنى نوحٌ عليه السلام؟', en: 'What did Prophet Nuh build?', o: [['🚢', 'سفينة', 'A ship'], ['🏠', 'بيتًا', 'A house'], ['🚗', 'سيارة', 'A car']] },
+  yunus: { ar: 'أين كان يونس عليه السلام في الظلام؟', en: 'Where was Prophet Yunus in the dark?', o: [['🐳', 'في بطن الحوت', 'Inside the whale'], ['🌳', 'فوق شجرة', 'Up a tree'], ['🏠', 'في البيت', 'At home']] },
+  kaaba: { ar: 'ماذا بنى إبراهيم وإسماعيل؟', en: 'What did Ibrahim and Ismail build?', o: [['🕋', 'الكعبة', 'The Kaaba'], ['🏰', 'قلعة', 'A castle'], ['🌉', 'جسرًا', 'A bridge']] },
+  musa: { ar: 'ماذا حدث للبحر؟', en: 'What happened to the sea?', o: [['🛤️', 'انشقّ وصار طريقًا', 'It opened into a path'], ['🧊', 'صار ثلجًا', 'It turned to ice'], ['🔥', 'صار نارًا', 'It became fire']] },
+  sulayman: { ar: 'من نادت النمل؟', en: 'Who called the ants?', o: [['🐜', 'نملة صغيرة', 'A little ant'], ['🐘', 'فيل', 'An elephant'], ['🦁', 'أسد', 'A lion']] },
 };

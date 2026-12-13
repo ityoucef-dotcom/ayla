@@ -1,7 +1,7 @@
 import { VIDEO_CATS, VIDEOS, LEARN_TOPICS, DHIKR, STICKERS, DUAS, videoAge } from './data.js';
 import { createExtras } from './extras.js';
 import { load, save, today, parseYouTubeId, allowedSeconds, fmtMin, inBedtime, newProfile, touchStreak, AVATARS, LIMIT_FOR_AGE,
-  TIERS, AGES, thisYear, yearsOld, tierOf, ageFromYears, LANG_MODES, langModeOf } from './store.js';
+  TIERS, AGES, thisYear, yearsOld, tierOf, ageFromYears, LANG_MODES, langModeOf, isBaby } from './store.js';
 import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz, listVoices, setVoicePrefs, onVoices, goodVoice, setVoiceMode, hasRecordings, setSfxVolume } from './voice.js';
 import { openPlayer, closePlayer, isPlayerOpen } from './player.js';
 import { createDictation } from './dictation.js';
@@ -12,6 +12,7 @@ import { WOTD } from './wotd-data.js';
 import { ADAB, TASBIH, TASBIH_GOALS } from './islam-data.js';
 import { removeKidPics } from './gallery.js';
 import { createCar } from './car.js';
+import { createFun } from './fun.js';
 import { refresh as refreshSaved, savedList, saveBlob, saveFromUrl, removeSaved, storageInfo, askPersist, cacheEverything, fmtSize } from './media.js';
 
 const S = load();
@@ -19,7 +20,7 @@ const $app = document.getElementById('app');
 let screen = S.profiles.length ? 'start' : 'onboard';
 let params = {};
 const STARS_PER_STICKER = 3;
-const APP_VERSION = '5.3.0'; // keep in step with version.json and VERSION in sw.js
+const APP_VERSION = '5.4.0'; // keep in step with version.json and VERSION in sw.js
 let liveVersion = null;   // the version on the website, once checked (see "updates")
 const GUEST = newProfile({ name: '', lang: 'both' });
 
@@ -195,6 +196,12 @@ const extras = createExtras({
   addStar: () => addStar(), praise: () => pick(PRAISE()), render: () => render(),
 });
 
+const fun = createFun({
+  track, gameRight, tier: () => tier(), stopVoice, mascot: (m, sz) => mascot(m, sz), isBaby: () => isBaby(P()),
+  P, esc, label, topbar, say, speakPair, sfx: { ...sfx, oops: () => oops() }, buzz, confetti, go, kid, g, wantAr, wantEn, LEARN_TOPICS, nameEn,
+  addStar: () => addStar(), praise: () => pick(PRAISE()), render: () => render(),
+});
+
 const car = createCar({
   P, esc, label, topbar, say, stopVoice, wantAr, wantEn, uiAr, kid, nameEn, g, sfx, render: () => render(),
 });
@@ -216,7 +223,8 @@ const SCREENS = {
         <div class="opts two">${opt('gender', 'girl', '👧<span><b lang="ar">بنت</b><small>Girl</small></span>')}${opt('gender', 'boy', '👦<span><b lang="ar">ولد</b><small>Boy</small></span>')}</div>
         <p class="obq"><b lang="ar">كم عمرك؟</b> · How old?</p>
         <div class="agepick">${AGES.map((y) => `<button class="opt age ${Number(f.years) === y ? 'on' : ''}" data-ob="years" data-val="${y}"><b>${y}</b></button>`).join('')}</div>
-        <p class="muted center">${TIERS[y2tier(f.years)].e} ${TIERS[y2tier(f.years)].en} · <span lang="ar">${TIERS[y2tier(f.years)].ar}</span></p>
+        <p class="muted center">${Number(f.years) < 2 ? '👶 Baby corner, with a grown-up · <span lang="ar">ركن الصغير، مع أحد الكبار</span>'
+          : `${TIERS[y2tier(f.years)].e} ${TIERS[y2tier(f.years)].en} · <span lang="ar">${TIERS[y2tier(f.years)].ar}</span>`}</p>
         <p class="obq"><b lang="ar">اختر صورتك</b> · Pick your friend</p>
         <div class="avatars">${AVATARS.map((a) => `<button class="av ${f.avatar === a ? 'on' : ''}" data-ob="avatar" data-val="${a}">${a}</button>`).join('')}</div>
         <p class="obq"><b lang="ar">اللغة</b> · Language</p>
@@ -246,7 +254,7 @@ const SCREENS = {
   home() {
     const big = P().age === 'big';
     const t = tier();
-    if (t === 'tiny') return homeTiny();
+    if (t === 'tiny') return isBaby(P()) ? fun.screens.baby() : homeTiny();
     if (t === 'junior') return homeJunior();
     const tiles = [
       ...(big ? [['dmap', '✍️', 'Listen & Write', 'استمع واكتب', '#4b7bec', 'wide']] : []),
@@ -274,7 +282,8 @@ const SCREENS = {
           <button class="htile ${cls}" style="--c:${c};--d:${(k % 4) * 0.4}s" data-go="${id}" data-say-ar="${ar}" data-say-en="${en}">
             <span class="hbadge"><span class="he">${e}</span></span>${label(en, ar)}
           </button>`).join('')}
-      </section>`;
+      </section>
+      ${fun.surpriseBtn()}`;
   },
 
   videos() {
@@ -338,6 +347,7 @@ const SCREENS = {
       </section>
       <button class="jcont tasgo clay" data-go="tasbih" style="--c:#10ac84" data-say-ar="التسبيح" data-say-en="Tasbih">
         <span class="je">📿</span>${label('Tasbih counter', 'عدّاد التسبيح')}</button>
+      ${fun.deenTiles()}
       <h2 class="sect">🌷 ${label('My good manners', 'آدابي')}</h2>
       <section class="adab">
         ${ADAB.map((x, k) => `<button class="adabc clay" data-adab="${k}"><span class="de">${x.e}</span>
@@ -381,14 +391,18 @@ const SCREENS = {
       ['sounds', '🐮', 'Who says?', 'من يقول؟', 't-red'],
       ['shadow', '🌑', 'Shadows', 'لمن الظل؟', 't-ink'],
       ...(P().age === 'big' ? [['math', '➕', 'Math stars', 'نجوم الحساب', 't-yellow']] : []),
+      ['sort', '🧺', 'Sort it!', 'رتّبها', 't-purple'],
+      ...(tier() === 'tiny' ? [['btap', '🐮', 'Tap & hear', 'المس واسمع', 't-orange'], ['bpeek', '🙈', 'Peekaboo', 'أين هو؟', 't-blue']]
+        : [['odd', '🤔', 'Odd one out', 'أيّها مختلف؟', 't-orange']]),
     ];
+    if (wantAr()) gms.unshift(['arabic', 'أ', 'My letters', 'حروفي', 't-green wide']);
     // the 2–4 home has six tiles only, so the music corner lives here with the games
     const music = tier() === 'tiny' && !S.musicFree
       ? `<button class="tile t-green" data-go="music" data-say-ar="موسيقى" data-say-en="Music"><span class="tile-emoji">🎹</span>${label('Music', 'موسيقى')}</button>` : '';
     return `${topbar(label('Play', 'العب'))}
       <section class="tiles">
         ${gms.map(([id, e, en, ar, cls]) => `<button class="tile ${cls}" data-game="${id}" data-say-ar="${ar}" data-say-en="${en}">
-          <span class="tile-emoji">${e}</span>${label(en, ar)}</button>`).join('')}${music}
+          <span class="tile-emoji ${/[؀-ۿ]/.test(e) ? 'letter' : ''}">${e}</span>${label(en, ar)}</button>`).join('')}${music}
       </section>`;
   },
 
@@ -441,6 +455,7 @@ const SCREENS = {
   ...dict.screens,
   ...extras.screens,
   ...car.screens,
+  ...fun.screens,
 
   parent() {
     const pk = S.profiles.find((p) => p.id === params.pk) || S.profiles.find((p) => p.id === S.current) || S.profiles[0];
@@ -667,6 +682,7 @@ const AFTER = {
   ...dict.after,
   ...extras.after,
   ...car.after,
+  ...fun.after,
 };
 
 // ---------- onboarding ----------
@@ -692,6 +708,7 @@ function obSave() {
   const age = ageFromYears(years);
   const p = newProfile({
     name: f.name || f.nameAr, nameAr: f.nameAr, gender: f.gender, avatar: f.avatar, age, lang, uiLang,
+    ...(years < 2 ? { limitMin: 15 } : {}), // under 2: very short sessions, together with a grown-up
     birthYear: thisYear() - years, dict: { ...newProfile().dict, lang: lang === 'en' ? 'en' : 'ar' },
   });
   S.profiles.push(p);
@@ -739,6 +756,7 @@ function homeTiny() {
           <span class="hbadge"><span class="he">${e}</span></span>${label(en, ar)}
         </button>`).join('')}
     </section>
+    ${fun.surpriseBtn()}
     ${gardenStrip()}`;
 }
 // 8–12: "continue where you stopped", then every section as a compact list the child can read
@@ -772,7 +790,8 @@ function homeJunior() {
     <section class="jtiles">
       ${ids.map((id) => { const [ie, ien, iar, ic] = SECTIONS[id]; return `<button class="jtile" style="--c:${ic}" data-go="${id}" data-say-ar="${iar}" data-say-en="${ien}">
         <span class="jte">${ie}</span>${label(ien, iar)}</button>`; }).join('')}
-    </section>`;
+    </section>
+    ${fun.surpriseBtn()}`;
 }
 
 // ---------- gentle streak, daily plan, garden ----------
@@ -821,7 +840,8 @@ function skillName(k) {
   return {
     find: () => `Find it – ${topic(b)}`, dict: () => `${lang(b)} spelling`, review: () => `${lang(b)} spelling review`,
     gram: () => `${lang(b)} grammar`, count: () => 'Counting', sounds: () => 'Animal & vehicle sounds', shadow: () => 'Shapes & shadows',
-    math: () => 'Math', frac: () => 'Fractions', read: () => `Reading (${lang(b)})`, seerah: () => 'Seerah', story: () => 'Story questions',
+    math: () => 'Math', letters: () => 'Arabic letters', build: () => 'Building Arabic words', sort: () => 'Sorting',
+    odd: () => 'Odd one out', islam: () => 'Islamic quiz', wudu: () => 'Wudu steps', salah: () => 'Salah steps', frac: () => 'Fractions', read: () => `Reading (${lang(b)})`, seerah: () => 'Seerah', story: () => 'Story questions',
   }[a]?.() || k;
 }
 function weeklyCard(pk) {
@@ -1213,6 +1233,7 @@ let cardAuto = false, cardTok = 0;
 function stopGames() {
   extras.stop();
   car.stop();
+  fun.stop();
   cardAuto = false; cardTok++;
   clearTimeout(game.timer);
   cancelAnimationFrame(game.raf);
@@ -1511,6 +1532,7 @@ document.addEventListener('click', (e) => {
   if (dict.onClick(t, d)) return;
   if (extras.onClick(t, d)) return;
   if (car.onClick(t, d)) return;
+  if (fun.onClick(t, d)) return;
   if (school?.onClick(t, d)) return;
   sfx.tap();
   if (d.action === 'card-auto') { cardAuto = !cardAuto; if (!cardAuto) { stopVoice(); cardTok++; } render(); return; }
@@ -1797,7 +1819,7 @@ async function offlinePack(btn) {
   const msg = document.getElementById('packMsg');
   const shell = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './js/app.js', './js/data.js', './js/store.js',
     './js/voice.js', './js/player.js', './js/media.js', './js/dictation.js', './js/dictation-data.js', './js/scenes.js', './js/extras.js', './js/stories-data.js',
-    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js', './js/islam-data.js', './js/gallery.js', './js/car.js',
+    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js', './js/islam-data.js', './js/gallery.js', './js/car.js', './js/fun.js', './js/fun-data.js',
     './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './privacy.html'];
   const fonts = ['./fonts/fonts.css', './fonts/baloo-2-latin.woff2', './fonts/baloo-2-latin-ext.woff2', './fonts/baloo-bhaijaan-2-arabic.woff2', './fonts/baloo-bhaijaan-2-latin.woff2', './fonts/baloo-bhaijaan-2-latin-ext.woff2'];
   const pics = allVideos().map((v) => `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`);

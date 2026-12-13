@@ -263,12 +263,13 @@ export function createExtras(ctx) {
     return t.replace(/\{n\}/g, name).replace(/\{([^{}|]*)\|([^{}]*)\}/g, (_, f, m) => g(f, m));
   }
   function stories() {
-    return `${topbar(label('Stories', 'حكايات'))}
-      <section class="shelf">
-        ${STORIES.map((s) => `<button class="book" style="--c:${s.color}" data-xstory="${s.id}">
+    const book = (s) => `<button class="book" style="--c:${s.color}" data-xstory="${s.id}">
           <span class="bcover">${s.e}</span>${label(fill(s.en, 'en'), fill(s.ar, 'ar'), 'tiny')}
-          <small>${s.pages.length} 📄</small></button>`).join('')}
-      </section>`;
+          <small>${s.pages.length} 📄</small></button>`;
+    return `${topbar(label('Stories', 'حكايات'))}
+      <section class="shelf">${STORIES.filter((s) => !s.prophet).map(book).join('')}</section>
+      <h2 class="sect">🌟 ${label('Prophet stories', 'قصص الأنبياء')}</h2>
+      <section class="shelf">${STORIES.filter((s) => s.prophet).map(book).join('')}</section>`;
   }
   function story() {
     const s = STORIES.find((x) => x.id === storyId);
