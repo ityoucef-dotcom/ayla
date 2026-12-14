@@ -2,6 +2,7 @@
 import { STORIES, STORY_Q } from './stories-data.js';
 import { audioCtx, stopVoice } from './voice.js';
 import { listPics, addPic, removePic } from './gallery.js';
+import { playSound, soundFor } from './sounds.js';
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -340,7 +341,7 @@ export function createExtras(ctx) {
   const quizTitle = { count: ['Count it!', 'كم عددها؟'], sounds: ['Who says?', 'من يقول؟'], shadow: ['Shadows', 'لمن هذا الظل؟'], math: ['Math stars', 'نجوم الحساب'] };
   function quizScreen(kind) {
     const [en, ar] = quizTitle[kind];
-    return `${topbar(label(en, ar), 'play')}
+    return `${topbar(label(en, ar), 'learn')}
       <div class="ask" data-x="ask"><span class="ear">🔊</span><span id="askText"></span></div>
       <section class="qstage ${kind}" id="qstage"></section>
       <section class="choices n3" id="qopts"></section>`;
@@ -364,14 +365,20 @@ export function createExtras(ctx) {
       st.counted = 0; st.countItem = it;
     }
     if (kind === 'sounds') {
-      const pool = items(['animals', 'vehicles', 'bugs']).filter((x) => x.sAr && x.sEn);
+      // v5.5: real recorded sounds when we have them (a real cow, a real fire-truck siren)
+      const real = items(['animals', 'vehicles', 'bugs', 'sea']).filter((x) => soundFor(x.e));
+      const said = items(['animals', 'vehicles', 'bugs']).filter((x) => x.sAr && x.sEn);
       const n = big || st.lvl > 3 ? 4 : 3;
-      const chosen = shuffle(pool).slice(0, n);
-      const target = pick(chosen);
+      // the answer always has a real sound when there is one; the other choices can be any animal or vehicle
+      const target = pick(real.length ? real : said);
+      const others = shuffle([...new Map([...real, ...said].filter((x) => x.e !== target.e).map((x) => [x.e, x])).values()]).slice(0, n - 1);
+      const chosen = shuffle([target, ...others]);
       opts = chosen; answer = chosen.indexOf(target);
-      stage = `<div class="sbubble pop-in">💬 <b ${wantAr() ? 'lang="ar"' : ''}>${esc(wantAr() ? target.sAr : target.sEn)}</b></div>`;
+      st.snd = soundFor(target.e);
+      stage = st.snd ? '<button class="sbubble pop-in sreal" data-x="ask">🔊🎵</button>'
+        : `<div class="sbubble pop-in">💬 <b ${wantAr() ? 'lang="ar"' : ''}>${esc(wantAr() ? target.sAr : target.sEn)}</b></div>`;
       st.optHtml = (o) => `<span class="emoji-face">${o.e}</span>`;
-      askAr = `من يقول: ${target.sAr}؟`; askEn = `Who says ${target.sEn}`;
+      askAr = st.snd ? 'من يصدر هذا الصوت؟' : `من يقول: ${target.sAr}؟`; askEn = st.snd ? 'Who makes this sound?' : `Who says ${target.sEn}`;
     }
     if (kind === 'shadow') {
       const pool = items(['animals', 'fruits', 'vehicles', 'sea', 'bugs', 'things']);
@@ -414,8 +421,9 @@ export function createExtras(ctx) {
   }
   function ask() {
     if (!st.kind) return;
-    if (st.kind === 'sounds') { // say the sound itself, the way children love it
-      speakPair(st.askAr, st.askEn);
+    if (st.kind === 'sounds') { // the question, then the real sound
+      const snd = st.snd;
+      Promise.resolve(speakPair(st.askAr, st.askEn)).then(() => { if (snd && st.snd === snd && !st.done) playSound(snd); });
       return;
     }
     speakPair(st.spAr || st.askAr, st.spEn || st.askEn);

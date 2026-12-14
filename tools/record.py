@@ -19,6 +19,10 @@ VOICES = {"ar": "ar-SA-ZariyahNeural", "en": "en-US-JennyNeural"}
 RATE = {0: "-5%", 1: "-35%"}  # normal, slow (Listen & Write "say it slowly")
 
 
+# behind a company proxy? set HTTPS_PROXY and it is used
+PROXY = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
+
+
 async def record(item, sem, stats):
     path = os.path.join(AUDIO, item["k"] + ".mp3")
     if os.path.exists(path) and os.path.getsize(path) > 0:
@@ -27,7 +31,7 @@ async def record(item, sem, stats):
     async with sem:
         for attempt in range(4):
             try:
-                tts = edge_tts.Communicate(item["t"], VOICES[item["l"]], rate=RATE[item["s"]])
+                tts = edge_tts.Communicate(item["t"], VOICES[item["l"]], rate=RATE[item["s"]], proxy=PROXY)
                 await tts.save(path + ".part")
                 os.replace(path + ".part", path)
                 stats["ok"] += 1

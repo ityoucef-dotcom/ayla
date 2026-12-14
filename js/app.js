@@ -13,6 +13,8 @@ import { ADAB, TASBIH, TASBIH_GOALS } from './islam-data.js';
 import { removeKidPics } from './gallery.js';
 import { createCar } from './car.js';
 import { createFun } from './fun.js';
+import { createGames } from './games.js';
+import { setSoundVolume, soundFor, playSound, stopSound } from './sounds.js';
 import { refresh as refreshSaved, savedList, saveBlob, saveFromUrl, removeSaved, storageInfo, askPersist, cacheEverything, fmtSize } from './media.js';
 
 const S = load();
@@ -20,7 +22,7 @@ const $app = document.getElementById('app');
 let screen = S.profiles.length ? 'start' : 'onboard';
 let params = {};
 const STARS_PER_STICKER = 3;
-const APP_VERSION = '5.4.0'; // keep in step with version.json and VERSION in sw.js
+const APP_VERSION = '5.5.0'; // keep in step with version.json and VERSION in sw.js
 let liveVersion = null;   // the version on the website, once checked (see "updates")
 const GUEST = newProfile({ name: '', lang: 'both' });
 
@@ -110,6 +112,7 @@ const calm = () => !!S.calm || matchMedia('(prefers-reduced-motion: reduce)').ma
 function applyCalm() {
   document.body.classList.toggle('calm', !!S.calm);
   setSfxVolume(S.sfxOn === false ? 0 : S.calm ? 0.45 : 1);
+  setSoundVolume(S.sfxOn === false ? 0 : S.calm ? 0.45 : 1);
 }
 
 function render() {
@@ -199,6 +202,12 @@ const extras = createExtras({
 const fun = createFun({
   track, gameRight, tier: () => tier(), stopVoice, mascot: (m, sz) => mascot(m, sz), isBaby: () => isBaby(P()),
   P, esc, label, topbar, say, speakPair, sfx: { ...sfx, oops: () => oops() }, buzz, confetti, go, kid, g, wantAr, wantEn, LEARN_TOPICS, nameEn,
+  addStar: () => addStar(), praise: () => pick(PRAISE()), render: () => render(),
+});
+
+const games = createGames({
+  track, gameRight, tier: () => tier(), stopVoice,
+  P, label, topbar, say, speakPair, sfx: { ...sfx, oops: () => oops() }, buzz, confetti, g, wantAr, wantEn, LEARN_TOPICS,
   addStar: () => addStar(), praise: () => pick(PRAISE()), render: () => render(),
 });
 
@@ -306,7 +315,21 @@ const SCREENS = {
   },
 
   learn() {
+    const quiz = [
+      ...(wantAr() ? [['arabic', 'أ', 'My letters', 'حروفي', '#10ac84']] : []),
+      ['find', '🔎', 'Find it!', 'أين هو؟', '#ff9f43'],
+      ['count', '🔢', 'Count it!', 'كم عددها؟', '#20bf6b'],
+      ['sounds', '🐮', 'Who says?', 'من يقول؟', '#eb3b5a'],
+      ['shadow', '🌑', 'Shadows', 'لمن الظل؟', '#3b2a4a'],
+      ['sort', '🧺', 'Sort it!', 'رتّبها', '#8854d0'],
+      ...(tier() !== 'tiny' ? [['odd', '🤔', 'Odd one out', 'أيّها مختلف؟', '#fa8231']] : []),
+      ...(P().age === 'big' ? [['math', '➕', 'Math stars', 'نجوم الحساب', '#f7b731']] : []),
+    ];
     return `${topbar(label('Learn', 'تعلّم'))}
+      <h2 class="sect">🧠 ${label('Quiz corner', 'ركن المسابقات')}</h2>
+      <section class="deen quizc">${quiz.map(([id, e, en, ar, c]) => `<button class="deent clay" style="--c:${c}" data-go="${id}" data-say-ar="${ar}" data-say-en="${en}">
+        <span class="de ${/[؀-ۿ]/.test(e) ? 'letter' : ''}">${e}</span>${label(en, ar, 'tiny')}</button>`).join('')}</section>
+      <h2 class="sect">🃏 ${label('Picture cards', 'بطاقات الصور')}</h2>
       <section class="tiles small">
         ${LEARN_TOPICS.filter(topicVisible).map((t) => `
           <button class="tile ltile" style="--c:${t.color}" data-topic="${t.id}" data-say-ar="${t.ar}" data-say-en="${t.en}">
@@ -383,31 +406,31 @@ const SCREENS = {
   },
 
   play() {
+    // v5.5: real games to play; the quiz games moved to Learn → "Quiz corner"
     const gms = [
-      ['find', '🔎', 'Find it!', 'أين هو؟', 't-orange'],
+      ['feed', '🐰', 'Feed me!', 'أطعمني!', 't-orange'],
+      ['fish', '🎣', 'Fishing', 'صيد السمك', 't-blue'],
+      ['garden', '🌷', 'Peekaboo garden', 'حديقة المفاجآت', 't-green'],
+      ['puzzle', '🧩', 'Puzzle', 'لغز الصور', 't-purple'],
+      ['catch', '🧺', 'Catch the fruit', 'التقط الفاكهة', 't-red'],
+      ['trace', '✏️', 'Trace it', 'تتبّع الحرف', 't-yellow'],
+      ['pairs', '🃏', 'Pairs', 'الأزواج', 't-ink'],
       ['bubbles', '🫧', 'Bubbles', 'فقاعات', 't-blue'],
-      ['pairs', '🃏', 'Pairs', 'الأزواج', 't-purple'],
-      ['count', '🔢', 'Count it!', 'كم عددها؟', 't-green'],
-      ['sounds', '🐮', 'Who says?', 'من يقول؟', 't-red'],
-      ['shadow', '🌑', 'Shadows', 'لمن الظل؟', 't-ink'],
-      ...(P().age === 'big' ? [['math', '➕', 'Math stars', 'نجوم الحساب', 't-yellow']] : []),
-      ['sort', '🧺', 'Sort it!', 'رتّبها', 't-purple'],
-      ...(tier() === 'tiny' ? [['btap', '🐮', 'Tap & hear', 'المس واسمع', 't-orange'], ['bpeek', '🙈', 'Peekaboo', 'أين هو؟', 't-blue']]
-        : [['odd', '🤔', 'Odd one out', 'أيّها مختلف؟', 't-orange']]),
+      ...(tier() === 'tiny' ? [['btap', '🐮', 'Tap & hear', 'المس واسمع', 't-orange'], ['bpeek', '🙈', 'Peekaboo', 'أين هو؟', 't-purple']] : []),
     ];
-    if (wantAr()) gms.unshift(['arabic', 'أ', 'My letters', 'حروفي', 't-green wide']);
-    // the 2–4 home has six tiles only, so the music corner lives here with the games
     const music = tier() === 'tiny' && !S.musicFree
       ? `<button class="tile t-green" data-go="music" data-say-ar="موسيقى" data-say-en="Music"><span class="tile-emoji">🎹</span>${label('Music', 'موسيقى')}</button>` : '';
     return `${topbar(label('Play', 'العب'))}
       <section class="tiles">
         ${gms.map(([id, e, en, ar, cls]) => `<button class="tile ${cls}" data-game="${id}" data-say-ar="${ar}" data-say-en="${en}">
-          <span class="tile-emoji ${/[؀-ۿ]/.test(e) ? 'letter' : ''}">${e}</span>${label(en, ar)}</button>`).join('')}${music}
-      </section>`;
+          <span class="tile-emoji">${e}</span>${label(en, ar)}</button>`).join('')}${music}
+      </section>
+      <button class="jcont clay qcgo" data-go="learn" style="--c:#ff9f43" data-say-ar="ركن المسابقات" data-say-en="Quiz corner">
+        <span class="je">🧠</span>${label('Quiz corner is in Learn', 'ركن المسابقات في تعلّم')}</button>`;
   },
 
   find() {
-    return `${topbar(label('Find it!', 'أين هو؟'), params.ftopic ? 'learn' : 'play')}
+    return `${topbar(label('Find it!', 'أين هو؟'), 'learn')}
       <div class="ask" data-action="repeat-ask"><span class="ear">🔊</span><span id="askText"></span></div>
       <section class="choices" id="choices"></section>`;
   },
@@ -456,6 +479,7 @@ const SCREENS = {
   ...extras.screens,
   ...car.screens,
   ...fun.screens,
+  ...games.screens,
 
   parent() {
     const pk = S.profiles.find((p) => p.id === params.pk) || S.profiles.find((p) => p.id === S.current) || S.profiles[0];
@@ -683,6 +707,7 @@ const AFTER = {
   ...extras.after,
   ...car.after,
   ...fun.after,
+  ...games.after,
 };
 
 // ---------- onboarding ----------
@@ -1181,6 +1206,8 @@ function sayCard() {
   const parts = [];
   if (wantAr()) parts.push([it.ar, 'ar']);
   if (wantEn()) parts.push([it.en, 'en']);
+  const real = it.e && soundFor(it.e); // v5.5: the real animal / vehicle sound after its name
+  if (real) return say(parts).then(() => { if (screen === 'card' && t.items[params.i || 0] === it) return playSound(real); });
   if (it.sEn && wantEn()) parts.push([it.sEn, 'en']);
   else if (it.sAr) parts.push([it.sAr, 'ar']);
   return say(parts);
@@ -1234,6 +1261,8 @@ function stopGames() {
   extras.stop();
   car.stop();
   fun.stop();
+  games.stop();
+  stopSound();
   cardAuto = false; cardTok++;
   clearTimeout(game.timer);
   cancelAnimationFrame(game.raf);
@@ -1533,6 +1562,7 @@ document.addEventListener('click', (e) => {
   if (extras.onClick(t, d)) return;
   if (car.onClick(t, d)) return;
   if (fun.onClick(t, d)) return;
+  if (games.onClick(t, d)) return;
   if (school?.onClick(t, d)) return;
   sfx.tap();
   if (d.action === 'card-auto') { cardAuto = !cardAuto; if (!cardAuto) { stopVoice(); cardTok++; } render(); return; }
@@ -1819,12 +1849,13 @@ async function offlinePack(btn) {
   const msg = document.getElementById('packMsg');
   const shell = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './js/app.js', './js/data.js', './js/store.js',
     './js/voice.js', './js/player.js', './js/media.js', './js/dictation.js', './js/dictation-data.js', './js/scenes.js', './js/extras.js', './js/stories-data.js',
-    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js', './js/islam-data.js', './js/gallery.js', './js/car.js', './js/fun.js', './js/fun-data.js',
+    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js', './js/islam-data.js', './js/gallery.js', './js/car.js', './js/fun.js', './js/fun-data.js', './js/games.js', './js/sounds.js', './audio/sfx/index.json',
     './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './privacy.html'];
   const fonts = ['./fonts/fonts.css', './fonts/baloo-2-latin.woff2', './fonts/baloo-2-latin-ext.woff2', './fonts/baloo-bhaijaan-2-arabic.woff2', './fonts/baloo-bhaijaan-2-latin.woff2', './fonts/baloo-bhaijaan-2-latin-ext.woff2'];
   const pics = allVideos().map((v) => `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`);
   let voices = [];
   try { voices = (await (await fetch('./audio/index.json')).json()).map((k) => `./audio/${k}.mp3`); } catch { /* no recordings */ }
+  try { voices.push(...(await (await fetch('./audio/sfx/index.json')).json()).map((k) => `./audio/sfx/${k}.mp3`)); } catch { /* no sounds */ }
   btn.disabled = true;
   askPersist();
   try {

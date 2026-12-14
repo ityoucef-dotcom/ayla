@@ -1,0 +1,272 @@
+{
+ "cat": {
+  "title": "File:Meow.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Meow.ogg",
+  "lic": "CC BY-SA 3.0",
+  "artist": "The original uploader was Dcrosby at English Wikipedia.",
+  "size": 14306,
+  "page": "https://commons.wikimedia.org/wiki/File%3AMeow.ogg",
+  "len": 2.5
+ },
+ "dog": {
+  "title": "File:Barking of a dog.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Barking_of_a_dog.ogg",
+  "lic": "CC BY-SA 3.0",
+  "artist": "Amada44",
+  "size": 82638,
+  "page": "https://commons.wikimedia.org/wiki/File%3ABarking_of_a_dog.ogg",
+  "len": 2.5
+ },
+ "cow": {
+  "title": "File:Single Cow Moo.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Single_Cow_Moo.ogg",
+  "lic": "CC BY-SA 4.0",
+  "artist": "MichaeltheFox8621",
+  "size": 53861,
+  "page": "https://commons.wikimedia.org/wiki/File%3ASingle_Cow_Moo.ogg",
+  "len": 2.5
+ },
+ "sheep": {
+  "title": "File:Sheep bleating.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Sheep_bleating.ogg",
+  "lic": "Public domain",
+  "artist": "earthcalling",
+  "size": 159655,
+  "page": "https://commons.wikimedia.org/wiki/File%3ASheep_bleating.ogg",
+  "len": 2.5
+ },
+ "chicken": {
+  "title": "File:Chickens demanding food.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Chickens_demanding_food.ogg",
+  "lic": "Public domain",
+  "artist": "alys",
+  "size": 156527,
+  "page": "https://commons.wikimedia.org/wiki/File%3AChickens_demanding_food.ogg",
+  "len": 2.5
+ },
+ "rooster": {
+  "title": "File:Rooster crowing.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Rooster_crowing.ogg",
+  "lic": "CC BY-SA 4.0",
+  "artist": "Filo gèn'",
+  "size": 39876,
+  "page": "https://commons.wikimedia.org/wiki/File%3ARooster_crowing.ogg",
+  "len": 3.5
+ },
+ "ambulance": {
+  "title": "File:Deux-Tons-Ambulance-France.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/99/Deux-Tons-Ambulance-France.ogg",
+  "lic": "CC BY-SA 4.0",
+  "artist": "Manotechnologie",
+  "size": 27968,
+  "page": "https://commons.wikimedia.org/wiki/File%3ADeux-Tons-Ambulance-France.ogg",
+  "len": 3.5
+ },
+ "firetruck": {
+  "title": "File:WWS Fireenginesiren.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/WWS_Fireenginesiren.ogg",
+  "lic": "CC BY 4.0",
+  "artist": "Work With Sounds / Konrad Gutkowski",
+  "size": 404995,
+  "page": "https://commons.wikimedia.org/wiki/File%3AWWS_Fireenginesiren.ogg",
+  "len": 3.5
+ },
+ "police": {
+  "title": "File:American police siren i.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/ae/American_police_siren_i.ogg",
+  "lic": "Public domain",
+  "artist": "lezer",
+  "size": 400043,
+  "page": "https://commons.wikimedia.org/wiki/File%3AAmerican_police_siren_i.ogg",
+  "len": 3.5
+ },
+ "car": {
+  "title": "File:Speeding-car-horn doppler effect sample.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/90/Speeding-car-horn_doppler_effect_sample.ogg",
+  "lic": "CC BY-SA 3.0",
+  "artist": "Magickallwiz",
+  "size": 18267,
+  "page": "https://commons.wikimedia.org/wiki/File%3ASpeeding-car-horn_doppler_effect_sample.ogg",
+  "len": 2.5
+ },
+ "train": {
+  "title": "File:WWS SteamWhistle.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/WWS_SteamWhistle.ogg",
+  "lic": "CC BY 4.0",
+  "artist": "Work With Sounds / Konrad Gutkowski",
+  "size": 134484,
+  "page": "https://commons.wikimedia.org/wiki/File%3AWWS_SteamWhistle.ogg",
+  "len": 3
+ },
+ "duck": {
+  "title": "File:Domestic duck sound 01.wav",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Domestic_duck_sound_01.wav",
+  "lic": "CC BY-SA 4.0",
+  "artist": "Ganesh Mohan T",
+  "size": 1986604,
+  "page": "https://commons.wikimedia.org/wiki/File%3ADomestic_duck_sound_01.wav",
+  "len": 2.5
+ },
+ "horse": {
+  "title": "File:Wiehern.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/db/Wiehern.ogg",
+  "lic": "Public domain",
+  "artist": "Hü.",
+  "size": 17541,
+  "page": "https://commons.wikimedia.org/wiki/File%3AWiehern.ogg",
+  "len": 2.5
+ },
+ "lion": {
+  "title": "File:Lion raring-sound1TamilNadu178.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Lion_raring-sound1TamilNadu178.ogg",
+  "lic": "Public domain",
+  "artist": "த*உழவன்",
+  "size": 77611,
+  "page": "https://commons.wikimedia.org/wiki/File%3ALion_raring-sound1TamilNadu178.ogg",
+  "len": 2.5
+ },
+ "elephant": {
+  "title": "File:Elephant voice - trumpeting.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/40/Elephant_voice_-_trumpeting.ogg",
+  "lic": "CC0",
+  "artist": "தகவலுழவன்",
+  "size": 18502,
+  "page": "https://commons.wikimedia.org/wiki/File%3AElephant_voice_-_trumpeting.ogg",
+  "len": 2.5
+ },
+ "monkey": {
+  "title": "File:Pant-hoot call made by a male chimpanzee.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/56/Pant-hoot_call_made_by_a_male_chimpanzee.ogg",
+  "lic": "CC BY 4.0",
+  "artist": "Pawel Fedurek et al.",
+  "size": 141536,
+  "page": "https://commons.wikimedia.org/wiki/File%3APant-hoot_call_made_by_a_male_chimpanzee.ogg",
+  "len": 3.5
+ },
+ "bird": {
+  "title": "File:Robin Redbreast singing 0302.oga",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/Robin_Redbreast_singing_0302.oga",
+  "lic": "CC BY-SA 3.0",
+  "artist": "Amada44",
+  "size": 26972,
+  "page": "https://commons.wikimedia.org/wiki/File%3ARobin_Redbreast_singing_0302.oga",
+  "len": 3.5
+ },
+ "frog": {
+  "title": "File:Single Frog Croak.oga",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Single_Frog_Croak.oga",
+  "lic": "CC BY-SA 4.0",
+  "artist": "MichaeltheFox8621",
+  "size": 83798,
+  "page": "https://commons.wikimedia.org/wiki/File%3ASingle_Frog_Croak.oga",
+  "len": 2.5
+ },
+ "bee": {
+  "title": "File:Bee buzzing sound (animal noises).opus",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Bee_buzzing_sound_%28animal_noises%29.opus",
+  "lic": "CC BY 3.0",
+  "artist": "Free Sounds Library User Spanac",
+  "size": 315606,
+  "page": "https://commons.wikimedia.org/wiki/File%3ABee_buzzing_sound_%28animal_noises%29.opus",
+  "len": 2.5
+ },
+ "owl": {
+  "title": "File:Tawny Owl (Strix aluco).ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Tawny_Owl_%28Strix_aluco%29.ogg",
+  "lic": "CC BY-SA 4.0",
+  "artist": "Chris Taklis",
+  "size": 57876,
+  "page": "https://commons.wikimedia.org/wiki/File%3ATawny_Owl_%28Strix_aluco%29.ogg",
+  "len": 2.5
+ },
+ "dove": {
+  "title": "File:Dove cooing.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/05/Dove_cooing.ogg",
+  "lic": "Public domain",
+  "artist": "mary905",
+  "size": 50644,
+  "page": "https://commons.wikimedia.org/wiki/File%3ADove_cooing.ogg",
+  "len": 2.5
+ },
+ "goat": {
+  "title": "File:Herd of goats bleating.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Herd_of_goats_bleating.ogg",
+  "lic": "Public domain",
+  "artist": "stephan",
+  "size": 1271223,
+  "page": "https://commons.wikimedia.org/wiki/File%3AHerd_of_goats_bleating.ogg",
+  "len": 2.5
+ },
+ "parrot": {
+  "title": "File:Talking Parrot (Psittacula krameri).ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Talking_Parrot_%28Psittacula_krameri%29.ogg",
+  "lic": "CC BY 3.0",
+  "artist": "Amada44",
+  "size": 329720,
+  "page": "https://commons.wikimedia.org/wiki/File%3ATalking_Parrot_%28Psittacula_krameri%29.ogg",
+  "len": 3.5
+ },
+ "ship": {
+  "title": "File:Cruise ship Albatros ship horn.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/07/Cruise_ship_Albatros_ship_horn.ogg",
+  "lic": "CC0",
+  "artist": "Tvabutzku1234",
+  "size": 449732,
+  "page": "https://commons.wikimedia.org/wiki/File%3ACruise_ship_Albatros_ship_horn.ogg",
+  "len": 3
+ },
+ "helicopter": {
+  "title": "File:Helicopter over a lake.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Helicopter_over_a_lake.ogg",
+  "lic": "Public domain",
+  "artist": "ezwa",
+  "size": 351628,
+  "page": "https://commons.wikimedia.org/wiki/File%3AHelicopter_over_a_lake.ogg",
+  "len": 3
+ },
+ "motorbike": {
+  "title": "File:Motorbike 1.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/48/Motorbike_1.ogg",
+  "lic": "Public domain",
+  "artist": "ezwa",
+  "size": 97982,
+  "page": "https://commons.wikimedia.org/wiki/File%3AMotorbike_1.ogg",
+  "len": 3
+ },
+ "bicycle": {
+  "title": "File:Bicycle-bell-1.wav",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Bicycle-bell-1.wav",
+  "lic": "CC0",
+  "artist": "Soundscape_Leuphana",
+  "size": 392384,
+  "page": "https://commons.wikimedia.org/wiki/File%3ABicycle-bell-1.wav",
+  "len": 2
+ },
+ "munch": {
+  "title": "File:Crunch (Gravity Sound).wav",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Crunch_%28Gravity_Sound%29.wav",
+  "lic": "CC BY 4.0",
+  "artist": "Gravity Sound",
+  "size": 266036,
+  "page": "https://commons.wikimedia.org/wiki/File%3ACrunch_%28Gravity_Sound%29.wav",
+  "len": 1.2
+ },
+ "splash": {
+  "title": "File:Wav splash.wav",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Wav_splash.wav",
+  "lic": "CC BY-SA 4.0",
+  "artist": "5343953upjs",
+  "size": 265492,
+  "page": "https://commons.wikimedia.org/wiki/File%3AWav_splash.wav",
+  "len": 1.5
+ },
+ "applause": {
+  "title": "File:Clapping hurray (cropped).oga",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Clapping_hurray_%28cropped%29.oga",
+  "lic": "Public domain",
+  "artist": "Starlite",
+  "size": 188398,
+  "page": "https://commons.wikimedia.org/wiki/File%3AClapping_hurray_%28cropped%29.oga",
+  "len": 3
+ }
+}

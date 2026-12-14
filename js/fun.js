@@ -3,6 +3,7 @@
 // and the 🎲 Surprise button that opens a random activity for the child's age.
 import { AR_WORDS, PILLARS, IMAN, NAMES, MONTHS, STEPS, IQUIZ } from './fun-data.js';
 import { STORIES } from './stories-data.js';
+import { playSound, soundFor } from './sounds.js';
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -76,7 +77,12 @@ export function createFun(ctx) {
       setTimeout(() => s.remove(), 1800);
       sfx.pop(); buzz(15);
       const now = Date.now();
-      if (now - lastSay > 700) { lastSay = now; stopVoice(); speakPair(`${it.ar}${it.sAr ? `، ${it.sAr}` : ''}`, `${it.en}${it.sEn ? `, ${it.sEn}` : ''}`); }
+      if (now - lastSay > 700) {
+        lastSay = now; stopVoice();
+        const real = soundFor(it.e); // the real sound first, then its name
+        if (real) playSound(real, { max: 2000 }).then(() => speakPair(it.ar, it.en));
+        else speakPair(`${it.ar}${it.sAr ? `، ${it.sAr}` : ''}`, `${it.en}${it.sEn ? `, ${it.sEn}` : ''}`);
+      }
     });
   }
   // peekaboo: a blanket hides a friend; tap to find it, tap again to hide it
@@ -117,7 +123,7 @@ export function createFun(ctx) {
     lfirst: ['First letter', 'الحرف الأول'], lsound: ['Find the letter', 'أين الحرف؟'], sort: ['Sort it!', 'رتّبها'],
     odd: ['Odd one out', 'أيّها مختلف؟'], iquiz: ['Islamic quiz', 'مسابقة إسلامية'],
   };
-  const BACKS = { lfirst: 'arabic', lsound: 'arabic', sort: 'play', odd: 'play', iquiz: 'islam' };
+  const BACKS = { lfirst: 'arabic', lsound: 'arabic', sort: 'learn', odd: 'learn', iquiz: 'islam' };
   function quizScreen(kind) {
     const [en, ar] = TITLES[kind];
     return `${topbar(label(en, ar), BACKS[kind])}
@@ -223,7 +229,7 @@ export function createFun(ctx) {
         confetti(); addStar();
         if (kind === 'lsound' && st.reveal) document.querySelector('.lear').textContent = st.reveal;
         if (st.right) say([[`${pAr}!`, 'ar'], ...st.right]);
-        else if (kind === 'odd') speakPair(`${pAr}! ${st.oddWhy[1].ar} ليس من ${st.oddWhy[0].ar}`, `${pEn}! The ${st.oddWhy[1].en.toLowerCase()} is not in ${st.oddWhy[0].en.toLowerCase()}`);
+        else if (kind === 'odd') speakPair(`${pAr}! ${st.oddWhy[1].ar}! ليس من ${st.oddWhy[0].ar}`, `${pEn}! ${st.oddWhy[1].en}! It is not in ${st.oddWhy[0].en.toLowerCase()}`);
         else if (kind === 'iquiz') speakPair(`${pAr}! ${st.q.o[0][1]}`, `${pEn}! ${st.q.o[0][2]}`);
       }
       st.timer = setTimeout(() => { if (st.kind === kind) round(kind); }, kind === 'sort' ? 1700 : 2600);
@@ -244,7 +250,7 @@ export function createFun(ctx) {
       ['lsound', '👂', 'Find the letter', 'أين الحرف؟', 't-blue'],
       ['lbuild', '🧩', 'Build the word', 'ركّب الكلمة', 't-purple'],
     ];
-    return `${topbar(label('My letters', 'حروفي'), 'play')}
+    return `${topbar(label('My letters', 'حروفي'), 'learn')}
       <section class="tiles">
         ${tiles.map(([id, e, en, ar, cls]) => `<button class="tile ${cls}" data-go="${id}" data-say-ar="${ar}" data-say-en="${en}">
           <span class="tile-emoji">${e}</span>${label(en, ar)}</button>`).join('')}
@@ -422,9 +428,9 @@ export function createFun(ctx) {
 
   // ================= SURPRISE =================
   function surpriseList() {
-    if (isBaby()) return ['btap', 'bpeek', 'bcolor', 'bubbles', 'music'];
+    if (isBaby()) return ['btap', 'bpeek', 'bcolor', 'bubbles', 'music', 'garden'];
     const t = tier(), ar = wantAr();
-    const base = ['find', 'bubbles', 'pairs', 'count', 'sounds', 'shadow', 'sort', 'music', 'draw', 'stories', 'prophets', 'tasbih'];
+    const base = ['feed', 'fish', 'garden', 'puzzle', 'catch', 'trace', 'pairs', 'bubbles', 'music', 'draw', 'stories', 'prophets', 'sounds', 'sort'];
     if (t === 'tiny') return [...base, 'btap', 'bpeek', ...(ar ? ['lsound'] : [])];
     return [...base, 'odd', 'iquiz', 'wudu', 'salah', 'names', ...(ar ? ['lfirst', 'lsound', 'lbuild'] : []), ...(P().age === 'big' ? ['math'] : [])];
   }
