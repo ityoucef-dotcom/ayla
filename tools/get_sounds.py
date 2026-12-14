@@ -19,7 +19,7 @@ picks = json.load(open(os.path.join(ROOT, 'tools', 'sounds.json'), encoding='utf
 raw = os.path.join(ROOT, 'tools', 'sfx-raw'); os.makedirs(raw, exist_ok=True); os.makedirs(out, exist_ok=True)
 UA = {'User-Agent': 'KidsLearningApp/1.0 (educational, non-commercial)'}
 for k, p in picks.items():
-    if os.path.exists(os.path.join(out, k + '.mp3')): continue
+    if os.path.exists(os.path.join(out, k + '.mp3')) or not p.get('url'): continue
     url = p['url'].split('?')[0]
     src = os.path.join(raw, k + os.path.splitext(urllib.parse.urlparse(url).path)[1])
     while not os.path.exists(src):
@@ -43,8 +43,9 @@ import re
 keys = sorted(f[:-4] for f in os.listdir(out) if f.endswith('.mp3'))
 json.dump(keys, open(os.path.join(out, 'index.json'), 'w'))
 lines = ['# Sound credits', '',
-         'Real sounds used in the app, from [Wikimedia Commons](https://commons.wikimedia.org). Each file was shortened,',
-         'faded out, converted to mono MP3 and set to an even loudness. Each keeps its original licence, listed here.', '',
+         'Sounds used in the app. Recordings come from [Wikimedia Commons](https://commons.wikimedia.org), the Oculus Audio Pack and',
+         'sfx-kit; each was shortened, faded out, converted to mono MP3 and set to an even loudness, and keeps its original licence.',
+         'Sirens, horns, bells, engines and a few simple calls were made from scratch by tools/make_sounds.py.', '',
          '| Sound | Original file | Author | Licence |', '|---|---|---|---|']
 for k in keys:
     p = picks.get(k)

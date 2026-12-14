@@ -22,7 +22,7 @@ const $app = document.getElementById('app');
 let screen = S.profiles.length ? 'start' : 'onboard';
 let params = {};
 const STARS_PER_STICKER = 3;
-const APP_VERSION = '5.5.0'; // keep in step with version.json and VERSION in sw.js
+const APP_VERSION = '5.5.1'; // keep in step with version.json and VERSION in sw.js
 let liveVersion = null;   // the version on the website, once checked (see "updates")
 const GUEST = newProfile({ name: '', lang: 'both' });
 

@@ -103,6 +103,9 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
     thank you"), 🎣 Fishing (catch the fish by colour, number or letter), 🧺 Catch the fruit (move the basket),
     🧩 Jigsaw (2×2 up to 4×4 picture puzzles), 🌷 Peekaboo garden (tap the animals that pop up), ✍️ Letter tracing
     (trace Arabic/English letters and numbers with a rainbow brush), plus Pairs and Bubbles.
+  - **v5.5.1**: 30 sounds. Real recordings for farm animals, duck, horse and birdsong; sirens (ambulance, police, fire
+    truck), horns, the train whistle, bicycle bell, engines, plane, rocket, bee, owl, frog and dove are built from
+    scratch by `tools/make_sounds.py` (no copyright). Lion, elephant, monkey, goat and parrot still use the voice.
   - The old quiz games (Find it, Count it, Who says?, Shadows, Sort it, Odd one out, Math stars, My letters) moved to
     **Learn → 🧠 Quiz corner**.
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
@@ -128,5 +131,6 @@ py serve.py        # http://localhost:8780
 - `sw.js` offline cache — bump `VERSION` on each release.
 - `android-app/` Capacitor wrapper; `desktop-app/` Electron wrapper (Windows EXE); `.github/workflows/apps.yml` builds the APK and EXE on GitHub (no Android Studio needed).
 - `tools/make_icons.py` redraws the icons. `tools/phrases.html` + `tools/record.py` record the natural voice for every
-  sentence (set `HTTPS_PROXY` if you are behind a proxy). `tools/get_sounds.py` fetches the real sounds listed in
-  `tools/sounds.json` from Wikimedia Commons (needs ffmpeg and numpy) and rewrites the credits.
+  sentence (set `HTTPS_PROXY` if you are behind a proxy). `tools/make_sounds.py` builds the sirens, horns and engines;
+  `tools/get_sounds.py` fetches the recordings listed in `tools/sounds.json` from Wikimedia Commons and rewrites the
+  credits (both need ffmpeg and numpy).
