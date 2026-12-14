@@ -8,7 +8,7 @@ export const SOUND_OF = {
   '🦁': 'lion', '🐒': 'monkey', '🐦': 'bird', '🐸': 'frog', '🐝': 'bee', '🦉': 'owl', '🕊️': 'dove', '🐘': 'elephant',
   '🐪': 'camel', '🐐': 'goat', '🫏': 'donkey', '🐬': 'dolphin', '🦭': 'seal', '🦜': 'parrot', '🦅': 'eagle',
   '🚗': 'car', '🚕': 'car', '🚒': 'firetruck', '🚑': 'ambulance', '🚓': 'police', '🚂': 'train', '✈️': 'plane',
-  '🚁': 'helicopter', '🚢': 'ship', '⛵': 'ship', '🚲': 'bicycle', '🏍️': 'motorbike',
+  '🚁': 'helicopter', '🚌': 'bus', '🚚': 'truck', '🚜': 'tractor', '🚀': 'rocket', '🚢': 'ship', '⛵': 'ship', '🚲': 'bicycle', '🏍️': 'motorbike',
 };
 let have = null; // Set of keys that exist (audio/sfx/index.json)
 const ready = fetch(new URL('../audio/sfx/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((a) => { have = new Set(a); })
