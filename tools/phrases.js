@@ -10,10 +10,10 @@ import { AR_WORDS, PILLARS, IMAN, NAMES, MONTHS, STEPS, IQUIZ } from '../js/fun-
 import { FEED, PUZZLES } from '../js/games.js';
 import { DICT_LEVELS } from '../js/dictation-data.js';
 import { PASSAGES, SEERAH } from '../js/school-data.js';
-import { chunks, clipKey, normText } from '../js/voice.js';
+import { chunks, clipKey, normText, stripName } from '../js/voice.js';
 import { lifePhrases } from '../js/life-data.js';
 
-// The child's name is recorded inside sentences ("Great job, Ayla!"). Other names use the phone voice.
+// The child's name is recorded inside sentences ("Great job, Ayla!"); every such piece is also recorded without the name.
 const NAMES_AR = ['آيلا', 'أيلا', 'ايلا', 'إيلا', 'Ayla'];
 const NAMES_EN = ['Ayla'];
 
@@ -23,6 +23,12 @@ function add(text, lang, slow = false) {
   for (const c of chunks(String(text))) {
     const k = clipKey(c, lang, slow);
     if (!out.has(k)) out.set(k, { k, t: normText(c), l: lang, s: slow ? 1 : 0 });
+    // the same piece without the name, for children with another name
+    const bare = stripName(c, lang, lang === 'ar' ? NAMES_AR : NAMES_EN);
+    if (bare !== normText(c) && /[\p{L}\p{N}]/u.test(bare)) {
+      const kb = clipKey(bare, lang, slow);
+      if (!out.has(kb)) out.set(kb, { k: kb, t: bare, l: lang, s: slow ? 1 : 0 });
+    }
   }
 }
 const ar = (t) => add(t, 'ar');

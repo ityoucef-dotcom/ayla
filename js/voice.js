@@ -127,26 +127,57 @@ export function clipKey(text, lang, slow = false) {
   const s = `${lang}|${slow ? 1 : 0}|${t}`;
   return `${lang}${slow ? 's' : ''}_${h32(s, 2166136261)}${h32(s, 3166136261)}`;
 }
+// The child's name is only recorded for "Ayla". For any other name the sentence is played without the name
+// ("Great job, Sara!" → "Great job!") so the child still hears the natural voice and never the robot voice.
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+let names = [];
+export function setNames(list) { names = [...new Set((list || []).filter((n) => n && n.trim().length > 1).map((n) => n.trim()))].sort((a, b) => b.length - a.length); }
+export function stripName(text, lang, list = names) {
+  let t = normText(text);
+  for (const n of list) {
+    const N = escRe(n);
+    if (!new RegExp(N, 'u').test(t)) continue;
+    t = lang === 'ar'
+      ? t.replace(new RegExp(`\\s*يا\\s+${N}`, 'gu'), '').replace(new RegExp(`${N}\\s*[،,]?\\s*`, 'gu'), '')
+      : t.replace(new RegExp(`\\s*,\\s*${N}\\b`, 'gu'), '').replace(new RegExp(`\\b${N}\\s*,?\\s*`, 'gu'), '');
+  }
+  t = t.replace(/\s+([!?؟.،,:;])/g, '$1').replace(/^[\s!?؟.،,:;]+/, '').replace(/\s+/g, ' ').trim();
+  if (lang === 'en' && t) t = t[0].toUpperCase() + t.slice(1);
+  return t;
+}
 let clips = null;            // Set of recorded keys (audio/index.json)
 let mode = 'rec';            // 'rec' = recorded voice first, 'device' = always the device voice
 export const missing = new Set(); // pieces that had no recording (for testing)
-fetch(new URL('../audio/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((a) => { clips = new Set(a); }).catch(() => { clips = new Set(); });
+const clipsReady = fetch(new URL('../audio/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((a) => { clips = new Set(a); }).catch(() => { clips = new Set(); });
 export function setVoiceMode(m) { mode = m === 'device' ? 'device' : 'rec'; }
 export function hasRecordings() { return !!clips?.size; }
 
 const player = typeof Audio !== 'undefined' ? new Audio() : null;
 if (player) { player.preload = 'auto'; try { player.preservesPitch = true; } catch { /* old browser */ } }
+function findClip(c, lang, slow) {
+  let k = slow ? clipKey(c, lang, true) : null;
+  if (k && clips.has(k)) return [k, 1];
+  k = clipKey(c, lang);
+  return clips.has(k) ? [k, slow ? 0.75 : 1] : null;
+}
+// A plan is a list of recorded clips. A piece with no recording is tried without the child's name; if it still
+// has none, only that piece is read by the device voice (the rest stays natural). With no recording at all: null.
 function recordedPlan(text, lang, slow) {
   if (mode !== 'rec' || !clips?.size) return null;
   const plan = [];
+  let rec = 0;
   for (const c of chunks(text)) {
-    let k = slow ? clipKey(c, lang, true) : null;
-    let stretch = 1;
-    if (!k || !clips.has(k)) { k = clipKey(c, lang); stretch = slow ? 0.75 : 1; }
-    if (!clips.has(k)) { missing.add(`${lang}|${normText(c)}`); return null; }
-    plan.push([k, stretch]);
+    let hit = findClip(c, lang, slow);
+    if (!hit) {
+      const bare = stripName(c, lang);
+      if (bare !== normText(c)) {
+        if (!/[\p{L}\p{N}]/u.test(bare)) continue; // the piece was only the name
+        hit = findClip(bare, lang, slow);
+      }
+    }
+    if (hit) { plan.push(hit); rec++; } else { missing.add(`${lang}|${normText(c)}`); plan.push([null, 1, c]); }
   }
-  return plan.length ? plan : null;
+  return rec ? plan : null;
 }
 function playClip(key, speed, my) {
   return new Promise((resolve) => {
@@ -171,14 +202,16 @@ export async function say(parts, opts = {}) {
   const my = ++token;
   const r = opts.rate ?? rate;
   const slow = r <= 0.6;
+  if (!clips && !opts.device) await Promise.race([clipsReady, new Promise((res) => setTimeout(res, 3000))]);
   for (const [text, lang] of parts) {
     if (my !== token) return;
     const plan = opts.device ? null : recordedPlan(text, lang, slow);
     let ok = !!plan;
     if (plan) {
       const speed = slow ? 1 : Math.min(1.25, Math.max(0.75, r / 0.85));
-      for (const [k, stretch] of plan) {
+      for (const [k, stretch, piece] of plan) {
         if (my !== token) return;
+        if (!k) { await sayOne(piece, lang, my, r); continue; }
         ok = await playClip(k, speed * stretch, my);
         if (!ok) break;
       }

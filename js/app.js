@@ -2,7 +2,7 @@ import { VIDEO_CATS, VIDEOS, LEARN_TOPICS, DHIKR, STICKERS, DUAS, videoAge } fro
 import { createExtras } from './extras.js';
 import { load, save, today, parseYouTubeId, allowedSeconds, fmtMin, inBedtime, newProfile, touchStreak, AVATARS, LIMIT_FOR_AGE,
   TIERS, AGES, thisYear, yearsOld, tierOf, ageFromYears, LANG_MODES, langModeOf, isBaby } from './store.js';
-import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz, listVoices, setVoicePrefs, onVoices, goodVoice, setVoiceMode, hasRecordings, setSfxVolume } from './voice.js';
+import { initVoice, say, stopVoice, setRate, sfx, unlockAudio, hasVoice, buzz, listVoices, setVoicePrefs, onVoices, goodVoice, setVoiceMode, hasRecordings, setSfxVolume, setNames } from './voice.js';
 import { openPlayer, closePlayer, isPlayerOpen } from './player.js';
 import { createDictation } from './dictation.js';
 import { DICT_LEVELS } from './dictation-data.js';
@@ -23,7 +23,7 @@ const $app = document.getElementById('app');
 let screen = S.profiles.length ? 'start' : 'onboard';
 let params = {};
 const STARS_PER_STICKER = 3;
-const APP_VERSION = '5.6.0'; // keep in step with version.json and VERSION in sw.js
+const APP_VERSION = '5.6.1'; // keep in step with version.json and VERSION in sw.js
 let liveVersion = null;   // the version on the website, once checked (see "updates")
 const GUEST = newProfile({ name: '', lang: 'both' });
 
@@ -117,6 +117,7 @@ function applyCalm() {
 }
 
 function render() {
+  try { setNames([P().nameAr, P().name, nameEn()]); } catch { /* no child yet */ }
   applyDir();
   applyCalm();
   document.body.classList.remove('tier-tiny', 'tier-early', 'tier-junior');
@@ -534,7 +535,7 @@ const SCREENS = {
         <div class="seg" data-seg="rate">${[[0.7, '🐢 Slow'], [0.85, '🙂 Normal'], [1, '🐇 Fast']].map(([v, t]) => `<button class="${pk.rate === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
         <h3>🔊 Voice · الصوت</h3>
         <div class="seg" data-seg="voiceMode">${[['rec', '🎙️ Human voice (recorded)'], ['device', '📱 Phone voice']].map(([v, t]) => `<button class="${(S.voiceMode || 'rec') === v ? 'on' : ''}" data-val="${v}">${t}</button>`).join('')}</div>
-        <p class="muted">${(S.voiceMode || 'rec') === 'rec' ? (hasRecordings() ? '✅ Every word and sentence is read by a natural recorded voice. The phone voice below is only used for names or words that have no recording.' : '⏳ Recordings not loaded yet (needs internet the first time).') : 'The phone voice reads everything. Tap a voice to hear it:'}</p>
+        <p class="muted">${(S.voiceMode || 'rec') === 'rec' ? (hasRecordings() ? '✅ Every word and sentence is read by a natural recorded voice. A name other than Ayla is left out of the sentence so the voice stays natural.' : '⏳ Recordings not loaded yet (needs internet the first time).') : 'The phone voice reads everything. Tap a voice to hear it:'}</p>
         ${['ar', 'en'].map((lg) => { const vs = listVoices(lg); return `<p class="muted">${lg === 'ar' ? 'Arabic voice · الصوت العربي' : 'English voice'}${vs.length && !goodVoice(lg) ? ' – ⚠️ only a robot-like voice on this device (see tips below)' : ''}</p>
           <div class="seg vseg">${vs.length ? vs.map((v) => `<button class="${v.on ? 'on' : ''}" data-voice="${esc(v.id)}" data-vlang="${lg}">${v.good ? '⭐ ' : ''}${esc(v.name)}</button>`).join('') : `<span class="muted">⚠️ ${hasVoice(lg) ? 'phone voice' : 'no voice found'}</span>`}</div>`; }).join('')}
         <details class="vtips"><summary>💡 How to get a more human voice · صوت أجمل</summary>

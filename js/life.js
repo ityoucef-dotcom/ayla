@@ -63,8 +63,10 @@ export function createLife(ctx) {
 
   // ================= one activity =================
   function lact() {
-    const { u: uid, a } = ctx.params();
+    const { u: uid } = ctx.params();
     const u = unit(uid) || LIFE[0];
+    let { a } = ctx.params();
+    if (!u.acts.includes(a) || (!isStepsAct(u, a) && !LIFE_ACTS[a])) a = u.acts.find((x) => x !== 'videos'); // opened without an activity
     if (st.key !== `${u.id}:${a}`) { stop(); st = { key: `${u.id}:${a}`, u, a, mode: 'learn' }; }
     const title = isStepsAct(u, a) ? label(u[a].en, u[a].ar) : label(LIFE_ACTS[a][2], LIFE_ACTS[a][1]);
     const top = `${topbar(title, 'lunit')}`;
