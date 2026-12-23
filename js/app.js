@@ -14,6 +14,7 @@ import { removeKidPics } from './gallery.js';
 import { createCar } from './car.js';
 import { createFun } from './fun.js';
 import { createGames } from './games.js';
+import { createLife } from './life.js';
 import { setSoundVolume, soundFor, playSound, stopSound } from './sounds.js';
 import { refresh as refreshSaved, savedList, saveBlob, saveFromUrl, removeSaved, storageInfo, askPersist, cacheEverything, fmtSize } from './media.js';
 
@@ -22,7 +23,7 @@ const $app = document.getElementById('app');
 let screen = S.profiles.length ? 'start' : 'onboard';
 let params = {};
 const STARS_PER_STICKER = 3;
-const APP_VERSION = '5.5.1'; // keep in step with version.json and VERSION in sw.js
+const APP_VERSION = '5.6.0'; // keep in step with version.json and VERSION in sw.js
 let liveVersion = null;   // the version on the website, once checked (see "updates")
 const GUEST = newProfile({ name: '', lang: 'both' });
 
@@ -211,6 +212,13 @@ const games = createGames({
   addStar: () => addStar(), praise: () => pick(PRAISE()), render: () => render(),
 });
 
+const life = createLife({
+  track, gameRight, tier: () => tier(), stopVoice, params: () => params, sayLabels: () => S.sayLabels !== false,
+  videoGrid: (l, c) => videoGrid(l, c), videosFor: (c) => videosFor(c),
+  P, esc, label, topbar, say, speakPair, sfx: { ...sfx, oops: () => oops() }, buzz, confetti, go, g, LEARN_TOPICS,
+  addStar: () => addStar(), praise: () => pick(PRAISE()), render: () => render(),
+});
+
 const car = createCar({
   P, esc, label, topbar, say, stopVoice, wantAr, wantEn, uiAr, kid, nameEn, g, sfx, render: () => render(),
 });
@@ -271,6 +279,7 @@ const SCREENS = {
       ['learn', '🦁', 'Learn', 'تعلّم', '#ff9f43'],
       ['islam', '🕌', 'Islam', 'إسلامي', '#10ac84'],
       ['play', '🎈', 'Play', 'العب', '#54a0ff'],
+      ['life', '🌱', 'Life skills', 'مهارات الحياة', '#20bf6b', 'wide'],
       ['stories', '📖', 'Stories', 'حكايات', '#8854d0'],
       ['draw', '🖍️', 'Draw', 'ارسم', '#ee5a8f'],
       ...(S.musicFree ? [] : [['music', '🎹', 'Music', 'موسيقى', '#0fb9b1']]),
@@ -480,6 +489,7 @@ const SCREENS = {
   ...car.screens,
   ...fun.screens,
   ...games.screens,
+  ...life.screens,
 
   parent() {
     const pk = S.profiles.find((p) => p.id === params.pk) || S.profiles.find((p) => p.id === S.current) || S.profiles[0];
@@ -708,6 +718,7 @@ const AFTER = {
   ...car.after,
   ...fun.after,
   ...games.after,
+  ...life.after,
 };
 
 // ---------- onboarding ----------
@@ -766,6 +777,7 @@ function homeTiny() {
     ['learn', '🦁', 'Learn', 'تعلّم', '#ff9f43'],
     ['play', '🎈', 'Play', 'العب', '#54a0ff'],
     ['islam', '🕌', 'Islam', 'إسلامي', '#10ac84'],
+    ['life', '🌱', 'Life skills', 'مهارات الحياة', '#20bf6b'],
     ['stories', '📖', 'Stories', 'حكايات', '#8854d0'],
     ['draw', '🖍️', 'Draw', 'ارسم', '#ee5a8f'],
   ];
@@ -791,6 +803,7 @@ const SECTIONS = {
   videos: ['🎬', 'Videos', 'فيديو', '#ff6b6b'],
   learn: ['🦁', 'Learn', 'تعلّم', '#ff9f43'],
   islam: ['🕌', 'Islam', 'إسلامي', '#10ac84'],
+  life: ['🌱', 'Life skills', 'مهارات الحياة', '#20bf6b'],
   stories: ['📖', 'Stories', 'حكايات', '#8854d0'],
   play: ['🎈', 'Play', 'العب', '#54a0ff'],
   draw: ['🖍️', 'Draw', 'ارسم', '#ee5a8f'],
@@ -866,7 +879,7 @@ function skillName(k) {
     find: () => `Find it – ${topic(b)}`, dict: () => `${lang(b)} spelling`, review: () => `${lang(b)} spelling review`,
     gram: () => `${lang(b)} grammar`, count: () => 'Counting', sounds: () => 'Animal & vehicle sounds', shadow: () => 'Shapes & shadows',
     math: () => 'Math', letters: () => 'Arabic letters', build: () => 'Building Arabic words', sort: () => 'Sorting',
-    odd: () => 'Odd one out', islam: () => 'Islamic quiz', wudu: () => 'Wudu steps', salah: () => 'Salah steps', frac: () => 'Fractions', read: () => `Reading (${lang(b)})`, seerah: () => 'Seerah', story: () => 'Story questions',
+    odd: () => 'Odd one out', islam: () => 'Islamic quiz', wudu: () => 'Wudu steps', salah: () => 'Salah steps', frac: () => 'Fractions', read: () => `Reading (${lang(b)})`, seerah: () => 'Seerah', story: () => 'Story questions', life: () => `Life skills – ${b}`,
   }[a]?.() || k;
 }
 function weeklyCard(pk) {
@@ -1104,7 +1117,8 @@ function videosFor(cat) {
   const age = P().age === 'big' ? 'b' : 'l';
   // built-in videos only for the child's age (2–5 or 6–10); videos a parent added are always shown
   const fits = (v) => !BUILTIN.has(v.id) || [age, 'all'].includes(videoAge(v));
-  let list = [...local, ...allVideos().filter((v) => v.c === cat && !S.hidden.includes(v.id) && fits(v))];
+  const inCat = (v) => v.c === cat || (cat === 'life' && String(v.c).startsWith('life:'));
+  let list = [...local, ...allVideos().filter((v) => inCat(v) && !S.hidden.includes(v.id) && fits(v))];
   if (!navigator.onLine) list = [...local]; // no internet: only what is saved on the device
   if (lang === 'ar') list = list.filter((v) => v.l === 'ar');
   if (lang === 'en') list = list.filter((v) => v.l === 'en');
@@ -1262,6 +1276,7 @@ function stopGames() {
   car.stop();
   fun.stop();
   games.stop();
+  life.stop();
   stopSound();
   cardAuto = false; cardTok++;
   clearTimeout(game.timer);
@@ -1563,6 +1578,7 @@ document.addEventListener('click', (e) => {
   if (car.onClick(t, d)) return;
   if (fun.onClick(t, d)) return;
   if (games.onClick(t, d)) return;
+  if (life.onClick(t, d)) return;
   if (school?.onClick(t, d)) return;
   sfx.tap();
   if (d.action === 'card-auto') { cardAuto = !cardAuto; if (!cardAuto) { stopVoice(); cardTok++; } render(); return; }
@@ -1849,7 +1865,7 @@ async function offlinePack(btn) {
   const msg = document.getElementById('packMsg');
   const shell = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './js/app.js', './js/data.js', './js/store.js',
     './js/voice.js', './js/player.js', './js/media.js', './js/dictation.js', './js/dictation-data.js', './js/scenes.js', './js/extras.js', './js/stories-data.js',
-    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js', './js/islam-data.js', './js/gallery.js', './js/car.js', './js/fun.js', './js/fun-data.js', './js/games.js', './js/sounds.js', './audio/sfx/index.json',
+    './js/growth.js', './js/school.js', './js/school-data.js', './js/wotd-data.js', './js/islam-data.js', './js/gallery.js', './js/car.js', './js/fun.js', './js/fun-data.js', './js/life.js', './js/life-data.js', './js/games.js', './js/sounds.js', './audio/sfx/index.json',
     './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './privacy.html'];
   const fonts = ['./fonts/fonts.css', './fonts/baloo-2-latin.woff2', './fonts/baloo-2-latin-ext.woff2', './fonts/baloo-bhaijaan-2-arabic.woff2', './fonts/baloo-bhaijaan-2-latin.woff2', './fonts/baloo-bhaijaan-2-latin-ext.woff2'];
   const pics = allVideos().map((v) => `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`);

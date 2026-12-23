@@ -11,6 +11,7 @@ import { FEED, PUZZLES } from '../js/games.js';
 import { DICT_LEVELS } from '../js/dictation-data.js';
 import { PASSAGES, SEERAH } from '../js/school-data.js';
 import { chunks, clipKey, normText } from '../js/voice.js';
+import { lifePhrases } from '../js/life-data.js';
 
 // The child's name is recorded inside sentences ("Great job, Ayla!"). Other names use the phone voice.
 const NAMES_AR = ['آيلا', 'أيلا', 'ايلا', 'إيلا', 'Ayla'];
@@ -206,6 +207,11 @@ each(['What would you like to do today?', 'Draw something first!', 'Draw anythin
 for (const n of NAMES_AR) ar(`أهلًا يا ${n}!`);
 // odd one out: "<item>! It is not in <group>"
 for (const t of LEARN_TOPICS) { ar(`ليس من ${t.ar}`); en(`It is not in ${t.en.toLowerCase()}`); }
+// v5.6 life skills
+for (const [a, e] of lifePhrases()) { ar(a); en(e); }
+each(['فكّري مرة أخرى', 'فكّر مرة أخرى', 'رتّبتِ كل الخطوات', 'رتّبت كل الخطوات', 'رتّبي الخطوات', 'رتّب الخطوات'], ar);
+each(['Think again!', 'You put all the steps in order!', 'Put the steps in order', 'Life skills'], en);
+for (let n = 1; n <= 10; n++) { ar(`ما هي الخطوة رقم ${n}؟`); en(`What is step number ${n}?`); }
 // tile labels collected from every screen by tools/collect.mjs
 for (const [a, e] of (globalThis.__labels || [])) { if (a) ar(a); if (e) en(e); }
 

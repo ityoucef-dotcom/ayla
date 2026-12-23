@@ -430,7 +430,7 @@ export function createFun(ctx) {
   function surpriseList() {
     if (isBaby()) return ['btap', 'bpeek', 'bcolor', 'bubbles', 'music', 'garden'];
     const t = tier(), ar = wantAr();
-    const base = ['feed', 'fish', 'garden', 'puzzle', 'catch', 'trace', 'pairs', 'bubbles', 'music', 'draw', 'stories', 'prophets', 'sounds', 'sort'];
+    const base = ['life', 'feed', 'fish', 'garden', 'puzzle', 'catch', 'trace', 'pairs', 'bubbles', 'music', 'draw', 'stories', 'prophets', 'sounds', 'sort'];
     if (t === 'tiny') return [...base, 'btap', 'bpeek', ...(ar ? ['lsound'] : [])];
     return [...base, 'odd', 'iquiz', 'wudu', 'salah', 'names', ...(ar ? ['lfirst', 'lsound', 'lbuild'] : []), ...(P().age === 'big' ? ['math'] : [])];
   }

@@ -1,3 +1,4 @@
+import { LIFE_VIDEOS } from './life-data.js';
 // Content for Ayla's World. Every video below was found on YouTube in Dec 2026 and checked to allow embedding.
 // m: true = has music / instruments, false = voice only (Quran, "no music" nasheeds). Music-free mode shows only m:false.
 
@@ -13,6 +14,7 @@ export const VIDEO_CATS = [
   { id: 'stories', emoji: '📚', en: 'Stories', ar: 'قصص',       color: '#8854D0' },
   { id: 'science', emoji: '🔭', en: 'Science', ar: 'علوم',      color: '#0FB9B1' },
   { id: 'quran',   emoji: '📗', en: 'Quran',   ar: 'قرآن',      color: '#16A085', islam: true },
+  { id: 'life',    emoji: '🌱', en: 'Life skills', ar: 'مهارات الحياة', color: '#20BF6B' },
   { id: 'school',  emoji: '🎒', en: 'School',  ar: 'مدرستي',    color: '#FA8231', big: true }, // 6–10 only: grammar, phonics, times tables
 ];
 
@@ -224,6 +226,7 @@ export const VIDEOS = [
   { id: '7J9pK8HpOec', c: 'school', l: 'ar', m: true, a: 'b', t: 'نشيد جدول الضرب' },
   { id: '5SQH-3c82Cg', c: 'school', l: 'ar', m: true, a: 'b', t: 'الإملاء: كتابة الكلمات بالحركات' },
   { id: 'UxHPX-woY6M', c: 'school', l: 'ar', m: true, a: 'b', t: 'الإملاء: ترتيب الكلمة المبعثرة' },
+  ...LIFE_VIDEOS.map(({ u, ...v }) => ({ ...v, c: `life:${u}` })),
 ];
 
 // ---- Tap & Learn cards ----
