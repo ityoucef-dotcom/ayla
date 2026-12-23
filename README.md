@@ -18,7 +18,7 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   alphabet keyboard (+ a harakat row on the harakat/tanween levels, graded with the harakat). Rule levels are strict (no "almost"),
   and a mistake shows the rule again. "Fix my mistakes", streaks, stars; parents can open all levels.
 - **Illustrated scenes**: meadow (home/learn), night with lanterns & mosque (Islam), sea & balloons (games), space (Listen & Write).
-- **Videos (فيديو)**: 190 hand-picked YouTube videos, each tagged for its age (a 2–5 child sees toddler songs and first words; a 6–10 child sees School, science (SciShow Kids…), prophet stories, skip counting and times tables, and no baby songs) (Toyor Baby, Super Simple Songs, Omar & Hana, Zaky, Quran for kids…) in 12 categories (new: Stories & prophets, Science, Quran short surahs, School for 6–10: Arabic spelling lessons, phonics, times tables).
+- **Videos (فيديو)**: 233 hand-picked YouTube videos, each tagged for its age (a 2–5 child sees toddler songs and first words; a 6–10 child sees School, science (SciShow Kids…), prophet stories, skip counting and times tables, and no baby songs) (Toyor Baby, Super Simple Songs, Omar & Hana, Zaky, Quran for kids…) in 13 categories (new: Stories & prophets, Science, Quran short surahs, School for 6–10: Arabic spelling lessons, phonics, times tables).
   They play in a **locked player**: the child can't tap YouTube's logo, titles, suggestions or comments, and when a video ends the next one comes from *our* list.
 - **Learn (تعلّم)**: big picture cards that talk — animals (with sounds), food, colors, numbers 1–10, shapes, things, body parts, Arabic letters, English ABC.
 - **Islam (إسلامي)**: tap-to-hear words (Bismillah, Alhamdulillah, Assalamu alaikum…) with meaning, plus Quran/wudu/dua videos.
@@ -108,6 +108,15 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
     scratch by `tools/make_sounds.py` (no copyright). Lion, elephant, monkey, goat and parrot still use the voice.
   - The old quiz games (Find it, Count it, Who says?, Shadows, Sort it, Odd one out, Math stars, My letters) moved to
     **Learn → 🧠 Quiz corner**.
+- **v5.6 🌱 Life skills (مهارات الحياة)** (`js/life.js`, `js/life-data.js`): a new home tile with 11 units for everyday life —
+  Keeping clean, Staying safe, My feelings, Healthy food, Our earth, Good manners, My day and time, My five senses,
+  Move my body, Who helps us? and Money and shopping (4+). Each unit mixes several ways of learning:
+  picture steps to put in order (washing hands, brushing teeth, crossing the road, the days of the week, morning and
+  bedtime routines), **Right or wrong?** scenes, **What would we do?** role-play choices, sorting into baskets
+  (food groups, recycling bins, the five senses), tap-to-hear picture cards with a tip, **How does he feel?** faces,
+  **Balloon breathing** to calm down, **Copy me!** movement breaks, a **shop** game paying with coins, and 43 more
+  hand-picked videos (new **Life skills** category in Videos). Everything is spoken in Arabic and English with
+  feminine/masculine forms, and recorded with the natural voice.
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.

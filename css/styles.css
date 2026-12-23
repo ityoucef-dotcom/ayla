@@ -1231,3 +1231,52 @@ body.calm .bpop { opacity: 1; }
 .quizc .de.letter { font-weight: 800; color: #10ac84; }
 body.calm .fish { animation-duration: 18s !important; }
 body.calm .mole, body.calm .fall { transition: none; }
+
+/* ---------- v5.6 Life skills ---------- */
+.lifeintro { text-align: center; margin: 0 0 12px; color: var(--ink2); font-weight: 700; }
+.lifegrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.lifet { --c: #20bf6b; background: linear-gradient(160deg, #fff 30%, color-mix(in srgb, var(--c) 28%, #fff)); border-radius: 26px; padding: 12px 6px; min-height: 124px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 3px solid color-mix(in srgb, var(--c) 35%, #fff); }
+.lifet .lie { font-size: 50px; line-height: 1.1; animation: float 3s infinite ease-in-out; animation-delay: var(--d, 0s); }
+.lifet .lbl.tiny { font-size: 15px; text-align: center; }
+.lifet:active, .lcard:active, .coin:active { transform: var(--press, translateY(3px)); }
+.lifehero { --c: #20bf6b; position: relative; display: flex; align-items: center; gap: 14px; width: 100%; text-align: start; border-radius: 26px; padding: 14px 48px 14px 16px; margin-bottom: 14px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c) 22%, #fff), #fff); }
+.lifehero .lhe { font-size: 64px; line-height: 1; flex: none; }
+.lifehero .lbl.tiny { font-size: 18px; align-items: flex-start; }
+.lifehero .ear { position: absolute; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); font-size: 24px; }
+.lcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.lcard { --c: #f7b731; background: linear-gradient(#fff, color-mix(in srgb, var(--c) 16%, #fff)); border-radius: 24px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.lcard .lce { font-size: 58px; line-height: 1.1; }
+.lcard b .lbl.tiny { font-size: 19px; }
+.lcard small .lbl.tiny { font-size: 13px; color: var(--ink2); }
+.lscene { display: flex; flex-direction: column; align-items: center; gap: 8px; background: #fff; border-radius: 28px; padding: 14px 18px; box-shadow: var(--shadow); max-width: 520px; text-align: center; }
+.lscene .lse { font-size: 92px; line-height: 1.1; animation: float 2.4s infinite ease-in-out; }
+.lscene p { margin: 0; } .lscene .lbl.tiny { font-size: 19px; }
+.choices.rw .choice, .choices.sortb .choice, .f-life .choice { aspect-ratio: auto; min-height: 140px; padding: 8px 4px; }
+.rwb { display: flex; flex-direction: column; align-items: center; gap: 4px; } .rwb .rwe { font-size: min(16vw, 72px); line-height: 1.1; }
+.choices.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.choices.n5 .choice { border-radius: 20px; border-width: 4px; min-height: 110px; padding: 6px 2px; } .choices.n5 .basket .be { font-size: min(10vw, 48px); } .choices.n5 .lbl.tiny { font-size: 12px; }
+.choices.sortb.n3 .basket .be { font-size: min(14vw, 64px); }
+.breathe { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 340px; }
+.balloon { font-size: 90px; line-height: 1; transition: transform 4s ease-in-out; transform: scale(1); filter: drop-shadow(0 10px 14px rgba(0,0,0,.15)); }
+.balloon.grow { transform: scale(2.4); } .balloon.shrink { transform: scale(1); }
+.bcount { font-size: 26px; font-weight: 800; color: var(--ink2); margin-top: 40px; min-height: 34px; }
+.movestage { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 320px; justify-content: center; text-align: center; }
+.movee { font-size: 140px; line-height: 1; animation: float 1.2s infinite ease-in-out; }
+.movet .lbl { font-size: 26px; }
+.movebar { width: min(80%, 420px); height: 14px; background: #fff; border-radius: 99px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,.1); }
+.movebar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #1dd1a1, #feca57); transform-origin: left; animation: shrinkbar linear forwards; }
+[dir="rtl"] .movebar i { transform-origin: right; }
+@keyframes shrinkbar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.shopstage { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 16px; }
+.shopitem { display: flex; flex-direction: column; align-items: center; background: #fff; border-radius: 28px; padding: 14px 28px; box-shadow: var(--shadow); }
+.shopitem .sie { font-size: 110px; line-height: 1.1; }
+.shopitem .price { font-size: 30px; font-weight: 800; background: #fff6d6; border-radius: 99px; padding: 4px 16px; }
+.paid { font-size: 24px; font-weight: 800; color: var(--ink2); } .paid b { color: var(--ink); font-size: 30px; }
+.coins { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+.coin { width: 104px; height: 104px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f7b731 70%, #e09b00); display: flex; flex-direction: column; align-items: center; justify-content: center; border: 4px solid #e8a400; }
+.coin span { font-size: 34px; line-height: 1; } .coin b { font-size: 30px; color: #6b4a00; }
+body.calm .lifet .lie, body.calm .lscene .lse, body.calm .movee { animation: none; }
+body.calm .balloon { transition-duration: 4s; }
+@media (min-width: 720px) { .lifegrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .lcards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
