@@ -117,6 +117,9 @@ Runs on iPhone (Safari → Add to Home Screen) and Android (APK). No ads, no acc
   **Balloon breathing** to calm down, **Copy me!** movement breaks, a **shop** game paying with coins, and 43 more
   hand-picked videos (new **Life skills** category in Videos). Everything is spoken in Arabic and English with
   feminine/masculine forms, and recorded with the natural voice.
+  - **v5.6.1**: no more robot voice for other names. A sentence with a name that has no recording is played by the
+    natural voice without the name ("Great job, Sara!" → "Great job!"); a piece with no recording is the only part the
+    phone reads; and the first sentence waits for the recordings list instead of falling back to the phone voice.
 - **Downloads (📥)**: in the parent zone, save your own video/audio files (or a direct .mp4/.mp3 link) onto the device — they play
   with no internet under Videos → 📥 Saved. YouTube videos cannot be saved (YouTube forbids it). "Make the app work offline"
   stores the app, fonts and every video picture. Progress backup / restore as a file.
